@@ -2,9 +2,26 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
+    <link rel="icon" href="%PUBLIC_URL%/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="%PUBLIC_URL%/favicon-32.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#f5f5f3" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // Apply the saved (or OS) colour mode before first paint to avoid a flash.
+      (function () {
+        try {
+          var saved = localStorage.getItem('vk-theme');
+          var theme = saved === 'light' || saved === 'dark' ? saved
+            : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          document.documentElement.setAttribute('data-theme', theme);
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'dark' ? '#0a0a0a' : '#f5f5f3');
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&family=Noto+Serif+Malayalam:wght@500;600;700&display=swap" rel="stylesheet" />
     <meta
       name="description"
       content="Join the Vakshesa Family Directory! Register and connect with family members across generations."
@@ -34,7 +51,7 @@
     <meta name="twitter:image" content="https://vakshesa-mobilereactjs.onrender.com/logo-512.png" />
     <meta name="twitter:image:alt" content="Vakshesa Family Directory Logo" />
     
-    <link rel="apple-touch-icon" href="%PUBLIC_URL%/vakshesa-logo.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="%PUBLIC_URL%/apple-touch-icon.png" />
     <!--
       manifest.json provides metadata used when your web app is installed on a
       user's mobile device or desktop. See https://developers.google.com/web/fundamentals/web-app-manifest/

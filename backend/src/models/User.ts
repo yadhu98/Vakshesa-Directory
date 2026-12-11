@@ -39,6 +39,10 @@ export interface IUser {
   password: string;
   role: 'user' | 'admin';
   isSuperUser?: boolean;
+  /** When the member last opened the notification bell; newer items count as unread. */
+  notificationsSeenAt?: Date;
+  /** AI assistant plan, set by an admin. */
+  assistant?: { plan: 'none' | 'monthly' | 'yearly' | 'free'; expiresAt?: Date | null; updatedAt?: Date; updatedBy?: string };
   membershipStatus?: MembershipStatus;
   privacySettings?: Record<string, 'family' | 'private'>;
   membershipReviewedBy?: string;
@@ -117,6 +121,18 @@ const userSchema = new Schema<IUser>(
     isSuperUser: {
       type: Boolean,
       default: false,
+    },
+    notificationsSeenAt: {
+      type: Date,
+    },
+    assistant: {
+      type: new Schema({
+        plan: { type: String, enum: ['none', 'monthly', 'yearly', 'free'], default: 'none' },
+        expiresAt: { type: Date, default: null },
+        updatedAt: { type: Date },
+        updatedBy: { type: String },
+      }, { _id: false }),
+      default: undefined,
     },
     membershipStatus: {
       type: String,

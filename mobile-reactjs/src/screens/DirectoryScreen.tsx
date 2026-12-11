@@ -1,6 +1,6 @@
 
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Search, ChevronRight, Phone, Mail, UserPlus, Copy, Check, X } from 'feather-icons-react';
 import AppHeader from '../components/AppHeader';
@@ -8,6 +8,7 @@ import { userService, inviteService, isAdminUser, relationshipService, getCurren
 import FamilyTreeVisualization from '../components/FamilyTreeVisualization';
 import { findRelationshipPath } from '../components/familyTreeKinship';
 import './DirectoryScreen.css';
+import MemberFacts from '../components/MemberFacts';
 
 // Shared API base URL logic lives in services/api.ts — do not hardcode a
 // different default here or invites will hit production while auth hits local
@@ -34,13 +35,13 @@ interface Member {
 }
 
 const colors = {
-  primary: '#000000',
-  white: '#FFFFFF',
+  primary: 'var(--ink)',
+  white: 'var(--paper)',
   gray: {
-    light: '#F5F5F5',
-    border: '#E0E0E0',
-    medium: '#999999',
-    dark: '#666666',
+    light: 'var(--subtle)',
+    border: 'var(--line)',
+    medium: 'var(--gray-400)',
+    dark: 'var(--muted)',
   },
 };
 
@@ -75,6 +76,28 @@ const DirectoryScreen: React.FC = () => {
   const [inviteCreating, setInviteCreating] = useState(false);
 
   const houses: House[] = ['All', 'Kadannamanna', 'Mankada', 'Ayiranazhi', 'Aripra'];
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  const [toolbarStuck, setToolbarStuck] = useState(false);
+  const houseCounts = useMemo(() => {
+    const counts: Record<string, number> = { All: members.length };
+    members.forEach((member: Member) => { if (member.house) counts[member.house] = (counts[member.house] || 0) + 1; });
+    return counts;
+  }, [members]);
+
+  // Search + house filters stay pinned under the header; add a soft edge once they are stuck.
+  useEffect(() => {
+    const scroller = document.getElementById('root');
+    if (!scroller) return;
+    const onScroll = () => {
+      const toolbar = toolbarRef.current;
+      const header = document.querySelector('.vk-header');
+      if (!toolbar || !header) return;
+      setToolbarStuck(scroller.scrollTop > 4 && toolbar.getBoundingClientRect().top <= header.getBoundingClientRect().bottom + 1);
+    };
+    onScroll();
+    scroller.addEventListener('scroll', onScroll, { passive: true });
+    return () => scroller.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     setLoading(true);
@@ -277,96 +300,95 @@ const DirectoryScreen: React.FC = () => {
   };
 
   return (
-    <div style={{ background: colors.gray.light, minHeight: '100vh' }}>
+    <div style={{ background: 'var(--canvas)', minHeight: '100vh' }}>
       <AppHeader 
         title="Directory" 
         showInviteButton={true}
         onInvite={openInviteModal}
       />
-      <div style={{ padding: '16px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', background: colors.white, borderRadius: 8, border: `1px solid ${colors.gray.border}`, marginBottom: 16, padding: '0 12px' }}>
-          <Search color={colors.gray.medium} style={{ marginRight: 8 }} />
+      <div ref={toolbarRef} className={`dir-toolbar${toolbarStuck ? ' is-stuck' : ''}`}>
+        <label className="dir-search">
+          <Search size={18} className="dir-search__icon" aria-hidden="true" />
           <input
-            style={{ flex: 1, border: 'none', outline: 'none', fontSize: 16, background: 'transparent', padding: '12px 0' }}
-            type="text"
-            placeholder="Search members..."
+            type="search"
+            enterKeyHint="search"
+            placeholder="Search by name, email or phone"
+            aria-label="Search members"
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
           />
-        </div>
+          {searchQuery && (
+            <button type="button" className="dir-search__clear" onClick={() => setSearchQuery('')} aria-label="Clear search">
+              <X size={14} />
+            </button>
+          )}
+        </label>
 
-        {/* House Filter Chips */}
-        <div className="directory-house-filter-scroller" style={{ display: 'flex', gap: 8, overflowX: 'auto', marginBottom: 22, paddingBottom: 12 }}>
+        <div className="dir-chips" role="tablist" aria-label="Filter by house">
           {houses.map(house => {
             const isSelected = selectedHouse === house;
             return (
               <button
                 key={house}
-                onClick={() => setSelectedHouse(house)}
-                style={{
-                  paddingLeft: 20,
-                  paddingRight: 20,
-                  paddingTop: 10,
-                  paddingBottom: 10,
-                  borderRadius: 20,
-                  background: isSelected ? colors.primary : colors.white,
-                  border: `1px solid ${isSelected ? colors.primary : colors.gray.border}`,
-                  color: isSelected ? colors.white : colors.gray.dark,
-                  fontSize: 14,
-                  fontWeight: '500',
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                  transition: 'all 0.2s',
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                className={`dir-chip${isSelected ? ' is-selected' : ''}`}
+                onClick={() => {
+                  setSelectedHouse(house);
+                  const scroller = document.getElementById('root');
+                  if (scroller && toolbarStuck && toolbarRef.current) {
+                    // keep the list's start in view after changing the filter, like other apps
+                    scroller.scrollTo({ top: Math.max(0, toolbarRef.current.offsetTop - 70), behavior: 'smooth' });
+                  }
                 }}
               >
                 {house}
+                {houseCounts[house] !== undefined && <span className="dir-chip__count">{houseCounts[house] || 0}</span>}
               </button>
             );
           })}
         </div>
+      </div>
 
+      <div style={{ padding: '14px 16px 16px' }}>
         {loading ? (
-          <div style={{ textAlign: 'center', marginTop: 40 }}>Loading...</div>
+          <div className="dir-empty">Loading members…</div>
         ) : (
-          <ul style={{ listStyle: 'none', padding: 0 }}>
-            {filteredMembers.map((member: Member) => (
-              <li key={member._id} style={{ background: '#fff', marginBottom: 12, borderRadius: 8, padding: 16, boxShadow: '0 1px 4px rgba(0,0,0,0.04)', display: 'flex', alignItems: 'center', cursor: 'pointer' }} onClick={() => handleMemberClick(member)}>
-                {member.profilePicture ? (
-                  <img
-                    src={member.profilePicture}
-                    alt={`${member.firstName} ${member.lastName}`}
-                    style={{
-                      width: 48,
-                      height: 48,
-                      borderRadius: '50%',
-                      objectFit: 'cover',
-                      marginRight: 16,
-                      border: '2px solid #000',
-                    }}
-                  />
-                ) : (
-                  <div style={{ width: 48, height: 48, borderRadius: '50%', background: colors.primary, marginRight: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 600, fontSize: 18 }}>
-                    {member.firstName[0]}{member.lastName[0]}
-                  </div>
-                )}
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 600 }}>{member.firstName} {member.lastName}</div>
-                  <div style={{ color: colors.gray.dark, fontSize: 14 }}>{member.email}</div>
-                  <div style={{ color: colors.gray.medium, fontSize: 13 }}>{member.occupation}</div>
-                </div>
-                <ChevronRight color={colors.gray.medium} />
-              </li>
-            ))}
+          <>
+          <p className="dir-count">{filteredMembers.length} {filteredMembers.length === 1 ? 'member' : 'members'}{selectedHouse !== 'All' ? ` · ${selectedHouse}` : ''}</p>
+          <ul className="dir-list">
+            {filteredMembers.map((member: Member) => {
+              const subtitle = [member.house, member.occupation].filter(Boolean).join(' · ');
+              return (
+                <li key={member._id} className="dir-member">
+                  <button type="button" className="dir-member__button" onClick={() => handleMemberClick(member)} aria-label={`Open ${member.firstName} ${member.lastName}`}>
+                    {member.profilePicture ? (
+                      <img className="dir-member__avatar" src={member.profilePicture} alt="" />
+                    ) : (
+                      <span className="dir-member__avatar dir-member__avatar--initials" aria-hidden="true">{member.firstName[0]}{member.lastName[0]}</span>
+                    )}
+                    <span className="dir-member__text">
+                      <span className="dir-member__name">{member.firstName} {member.lastName}</span>
+                      {subtitle && <span className="dir-member__sub">{subtitle}</span>}
+                      {member.email && <span className="dir-member__email">{member.email}</span>}
+                    </span>
+                    <ChevronRight size={18} color="currentColor" className="dir-member__chevron" />
+                  </button>
+                </li>
+              );
+            })}
             {filteredMembers.length === 0 && (
-              <div style={{ textAlign: 'center', color: colors.gray.medium, marginTop: 40 }}>No members found.</div>
+              <li className="dir-empty">No members found.</li>
             )}
           </ul>
+          </>
         )}
       </div>
 
       {/* Member Details Modal */}
       {modalVisible && selectedMember && (
-        <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: profileOpenedFromTree ? 1400 : 1000 }}>
+        <div className="vk-overlay" style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: profileOpenedFromTree ? 1400 : 1000 }}>
           <div style={{ background: colors.white, borderRadius: 16, width: 'calc(100vw - 32px)', maxWidth: 560, maxHeight: '90vh', overflowY: 'auto', boxSizing: 'border-box', boxShadow: '0 2px 16px rgba(0,0,0,0.12)', padding: 24, position: 'relative' }}>
             {/* Close X button in top right */}
             <button 
@@ -389,7 +411,7 @@ const DirectoryScreen: React.FC = () => {
               onMouseOver={(e) => e.currentTarget.style.background = colors.gray.border}
               onMouseOut={(e) => e.currentTarget.style.background = colors.gray.light}
             >
-              <X size={18} color={colors.gray.dark} />
+              <X size={18} color="currentColor" style={{ color: colors.gray.dark }} />
             </button>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: 16 }}>
               {selectedMember.profilePicture ? (
@@ -401,7 +423,7 @@ const DirectoryScreen: React.FC = () => {
                     height: 80,
                     borderRadius: '50%',
                     objectFit: 'cover',
-                    border: '3px solid #000',
+                    border: '3px solid var(--ink)',
                     marginBottom: 12,
                   }}
                 />
@@ -418,39 +440,33 @@ const DirectoryScreen: React.FC = () => {
                   fontSize: 32,
                   fontWeight: 700,
                   marginBottom: 12,
-                  border: '3px solid #000',
+                  border: '3px solid var(--ink)',
                 }}>
                   {getInitials(selectedMember.firstName, selectedMember.lastName)}
                 </div>
               )}
               <div style={{ fontWeight: 700, fontSize: 20, color: colors.primary, marginBottom: 4 }}>{selectedMember.firstName} {selectedMember.lastName}</div>
-              <div style={{ fontSize: 14, color: '#666', marginBottom: 8 }}>{selectedMember.email}</div>
-              <div style={{ fontSize: 13, color: '#999', marginBottom: 8 }}>{selectedMember.role ? selectedMember.role.charAt(0).toUpperCase() + selectedMember.role.slice(1) : 'Member'}</div>
+              <div style={{ fontSize: 14, color: 'var(--muted)', marginBottom: 8 }}>{selectedMember.email}</div>
+              <div style={{ fontSize: 13, color: 'var(--gray-400)', marginBottom: 8 }}>{selectedMember.role ? selectedMember.role.charAt(0).toUpperCase() + selectedMember.role.slice(1) : 'Member'}</div>
               {isAdmin && (
                 <button
                   onClick={() => { closeMemberModal(); navigate(`/profile/${selectedMember._id}`); }}
-                  style={{ marginTop: 4, padding: '8px 14px', borderRadius: 8, border: '1px solid #000', background: '#fff', color: '#000', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
+                  style={{ marginTop: 4, padding: '8px 14px', borderRadius: 8, border: '1px solid var(--ink)', background: 'var(--paper)', color: 'var(--ink)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
                 >
                   Open full profile
                 </button>
               )}
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 16 }}>
-              {selectedMember.phone && <div style={{ fontSize: 14, color: '#333' }}>📞 {selectedMember.phone}</div>}
-              {selectedMember.house && <div style={{ fontSize: 14, color: '#333' }}>🏠 {selectedMember.house}</div>}
-              {selectedMember.gender && <div style={{ fontSize: 14, color: '#333' }}>👤 {selectedMember.gender.charAt(0).toUpperCase() + selectedMember.gender.slice(1)}</div>}
-              {selectedMember.occupation && <div style={{ fontSize: 14, color: '#333' }}>💼 {selectedMember.occupation}</div>}
-              {selectedMember.address && <div style={{ fontSize: 14, color: '#333', lineHeight: '1.5' }}>📍 {selectedMember.address}</div>}
-            </div>
-            <section aria-label="Family relationships" style={{ margin: '16px 0', padding: 12, border: '1px solid #e5e5e5', borderRadius: 12, background: '#fff' }}>
-              <h3 style={{ margin: '0 0 8px', fontSize: 18, color: '#111' }}>Family</h3>
-              {memberRelationshipsLoading ? <p style={{ margin: 0, color: '#777', fontSize: 13 }}>Loading relationships…</p> : memberRelationships.filter((relationship: any) => !relationship.derived).length ? <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>{memberRelationships.filter((relationship: any) => !relationship.derived).map((relationship: any) => <span key={`${relationship.user._id}-${relationship.type}`} style={{ padding: '5px 9px', border: '1px solid #e3e3e3', borderRadius: 999, background: '#f7f7f7', color: '#444', fontSize: 12 }}><strong>{relationship.label}</strong> · {relationship.user.firstName} {relationship.user.lastName}</span>)}</div> : <p style={{ margin: '0 0 12px', color: '#777', fontSize: 13 }}>No direct family relationships added yet.</p>}
-              <button type="button" onClick={openHowRelated} style={{ width: '100%', marginBottom: 8, padding: '10px 12px', border: '1px solid #ddd', borderRadius: 9, background: '#fff', color: '#111', fontWeight: 600, cursor: 'pointer' }}>How is this person related to me?</button>
-              <button type="button" onClick={openFamilyTree} style={{ width: '100%', padding: '10px 12px', border: 0, borderRadius: 9, background: '#111', color: '#fff', fontWeight: 600, cursor: 'pointer' }}>Open family tree</button>
+            <MemberFacts member={selectedMember as any} />
+            <section aria-label="Family relationships" style={{ margin: '16px 0', padding: 12, border: '1px solid var(--line)', borderRadius: 12, background: 'var(--paper)' }}>
+              <h3 style={{ margin: '0 0 8px', fontSize: 18, color: 'var(--ink)' }}>Family</h3>
+              {memberRelationshipsLoading ? <p style={{ margin: 0, color: 'var(--faint)', fontSize: 13 }}>Loading relationships…</p> : memberRelationships.filter((relationship: any) => !relationship.derived).length ? <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>{memberRelationships.filter((relationship: any) => !relationship.derived).map((relationship: any) => <span key={`${relationship.user._id}-${relationship.type}`} style={{ padding: '5px 9px', border: '1px solid var(--line)', borderRadius: 999, background: 'var(--subtle)', color: 'var(--gray-700)', fontSize: 12 }}><strong>{relationship.label}</strong> · {relationship.user.firstName} {relationship.user.lastName}</span>)}</div> : <p style={{ margin: '0 0 12px', color: 'var(--faint)', fontSize: 13 }}>No direct family relationships added yet.</p>}
+              <button type="button" onClick={openHowRelated} style={{ width: '100%', marginBottom: 8, padding: '10px 12px', border: '1px solid var(--line)', borderRadius: 9, background: 'var(--paper)', color: 'var(--ink)', fontWeight: 600, cursor: 'pointer' }}>How is this person related to me?</button>
+              <button type="button" onClick={openFamilyTree} style={{ width: '100%', padding: '10px 12px', border: 0, borderRadius: 9, background: 'var(--ink)', color: 'var(--paper)', fontWeight: 600, cursor: 'pointer' }}>Open family tree</button>
             </section>
             {(selectedMember.linkedin || selectedMember.instagram || selectedMember.facebook) && (
-              <div style={{ marginBottom: 16, paddingTop: 12, borderTop: '1px solid #E0E0E0' }}>
-                <div style={{ fontSize: 13, fontWeight: 600, color: '#666', marginBottom: 8 }}>Social Media</div>
+              <div style={{ marginBottom: 16, paddingTop: 12, borderTop: '1px solid var(--line)' }}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--muted)', marginBottom: 8 }}>Social Media</div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   {selectedMember.linkedin && (
                     <a href={selectedMember.linkedin} target="_blank" rel="noopener noreferrer" style={{ fontSize: 14, color: '#0077B5', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -484,7 +500,7 @@ const DirectoryScreen: React.FC = () => {
                   borderRadius: 8, 
                   border: 'none', 
                   background: '#25D366', 
-                  color: colors.white, 
+                  color: 'var(--on-accent)', 
                   fontWeight: 600, 
                   fontSize: 13, 
                   cursor: 'pointer', 
@@ -509,36 +525,36 @@ const DirectoryScreen: React.FC = () => {
       )}
 
       {familyModalVisible && selectedMember && (
-        <div role="presentation" onClick={() => setFamilyModalVisible(false)} style={{ position: 'fixed', inset: 0, zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12, background: 'rgba(0,0,0,.68)' }}>
-            <div role="dialog" aria-modal="true" aria-label={`${familyTreeFocus?.name || selectedMember.firstName}'s family tree`} onClick={event => event.stopPropagation()} style={{ width: '98vw', maxWidth: 1500, height: '92vh', maxHeight: '92vh', overflow: 'auto', boxSizing: 'border-box', padding: 20, borderRadius: 16, background: '#fff', boxShadow: '0 8px 36px rgba(0,0,0,.25)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}><div><h2 style={{ margin: 0, fontSize: 22 }}>Family tree</h2><p style={{ margin: '4px 0 0', color: '#666', fontSize: 13 }}>Centered on {familyTreeFocus?.name || `${selectedMember.firstName} ${selectedMember.lastName}`}</p></div><button type="button" aria-label="Close family tree" onClick={() => setFamilyModalVisible(false)} style={{ width: 38, height: 38, border: 0, borderRadius: '50%', background: '#f2f2f2', fontSize: 22, cursor: 'pointer' }}>×</button></div>
-            {familyTreeLoading ? <p style={{ color: '#777' }}>Loading family tree…</p> : familyTreeError ? <p role="alert" style={{ color: '#b42318' }}>{familyTreeError}</p> : <FamilyTreeVisualization data={familyTreeData} focusUserId={familyTreeFocus?.id || String(selectedMember._id || (selectedMember as any).id || '')} initialZoom={.75} heading="" description="" onSelectMember={openTreeMember} />}
+        <div className="vk-overlay" role="presentation" onClick={() => setFamilyModalVisible(false)} style={{ position: 'fixed', inset: 0, zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12, background: 'rgba(0,0,0,.68)' }}>
+            <div role="dialog" aria-modal="true" aria-label={`${familyTreeFocus?.name || selectedMember.firstName}'s family tree`} onClick={event => event.stopPropagation()} style={{ width: '98vw', maxWidth: 1500, height: '92vh', maxHeight: '92vh', overflow: 'auto', boxSizing: 'border-box', padding: 20, borderRadius: 16, background: 'var(--paper)', boxShadow: '0 8px 36px rgba(0,0,0,.25)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}><div><h2 style={{ margin: 0, fontSize: 22 }}>Family tree</h2><p style={{ margin: '4px 0 0', color: 'var(--muted)', fontSize: 13 }}>Centered on {familyTreeFocus?.name || `${selectedMember.firstName} ${selectedMember.lastName}`}</p></div><button type="button" aria-label="Close family tree" onClick={() => setFamilyModalVisible(false)} style={{ width: 38, height: 38, border: 0, borderRadius: '50%', background: 'var(--subtle)', display: 'grid', placeItems: 'center', color: 'var(--ink)', cursor: 'pointer' }}><X size={18} /></button></div>
+            {familyTreeLoading ? <p style={{ color: 'var(--faint)' }}>Loading family tree…</p> : familyTreeError ? <p role="alert" style={{ color: 'var(--danger)' }}>{familyTreeError}</p> : <FamilyTreeVisualization data={familyTreeData} focusUserId={familyTreeFocus?.id || String(selectedMember._id || (selectedMember as any).id || '')} initialZoom={.75} heading="" description="" onSelectMember={openTreeMember} />}
           </div>
         </div>
       )}
 
       {howRelatedModalVisible && selectedMember && (
-        <div role="presentation" onClick={() => setHowRelatedModalVisible(false)} style={{ position: 'fixed', inset: 0, zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, background: 'rgba(0,0,0,.68)' }}>
-          <div role="dialog" aria-modal="true" aria-label="How this person is related to you" onClick={event => event.stopPropagation()} style={{ width: 'min(920px, 96vw)', maxHeight: '90vh', overflow: 'auto', boxSizing: 'border-box', padding: 20, borderRadius: 16, background: '#fff', boxShadow: '0 8px 36px rgba(0,0,0,.25)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}><div><h2 style={{ margin: 0, fontSize: 22 }}>How is this person related to me?</h2><p style={{ margin: '4px 0 0', color: '#666', fontSize: 13 }}>Trace the recorded family links to {selectedMember.firstName} {selectedMember.lastName}.</p></div><button type="button" aria-label="Close relationship visualization" onClick={() => setHowRelatedModalVisible(false)} style={{ width: 38, height: 38, flex: '0 0 38px', border: 0, borderRadius: '50%', background: '#f2f2f2', fontSize: 22, cursor: 'pointer' }}>×</button></div>
-            {howRelatedLoading ? <p style={{ color: '#777' }}>Loading relationship…</p> : howRelatedError ? <p role="status" style={{ color: '#666' }}>{howRelatedError}</p> : howRelatedData && <FamilyTreeVisualization data={howRelatedData} focusUserId={String(getCurrentUser()?._id || getCurrentUser()?.id || '')} relationshipPath={howRelatedData.relationshipPath} initialZoom={.85} showSiblingConnections heading="" description="" onSelectMember={openTreeMember} />}
+        <div className="vk-overlay" role="presentation" onClick={() => setHowRelatedModalVisible(false)} style={{ position: 'fixed', inset: 0, zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, background: 'rgba(0,0,0,.68)' }}>
+          <div role="dialog" aria-modal="true" aria-label="How this person is related to you" onClick={event => event.stopPropagation()} style={{ width: 'min(920px, 96vw)', maxHeight: '90vh', overflow: 'auto', boxSizing: 'border-box', padding: 20, borderRadius: 16, background: 'var(--paper)', boxShadow: '0 8px 36px rgba(0,0,0,.25)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}><div><h2 style={{ margin: 0, fontSize: 22 }}>How is this person related to me?</h2><p style={{ margin: '4px 0 0', color: 'var(--muted)', fontSize: 13 }}>Trace the recorded family links to {selectedMember.firstName} {selectedMember.lastName}.</p></div><button type="button" aria-label="Close relationship visualization" onClick={() => setHowRelatedModalVisible(false)} style={{ width: 38, height: 38, flex: '0 0 38px', border: 0, borderRadius: '50%', background: 'var(--subtle)', display: 'grid', placeItems: 'center', color: 'var(--ink)', cursor: 'pointer' }}><X size={18} /></button></div>
+            {howRelatedLoading ? <p style={{ color: 'var(--faint)' }}>Loading relationship…</p> : howRelatedError ? <p role="status" style={{ color: 'var(--muted)' }}>{howRelatedError}</p> : howRelatedData && <FamilyTreeVisualization data={howRelatedData} focusUserId={String(getCurrentUser()?._id || getCurrentUser()?.id || '')} relationshipPath={howRelatedData.relationshipPath} initialZoom={.85} showSiblingConnections heading="" description="" onSelectMember={openTreeMember} />}
           </div>
         </div>
       )}
 
       {/* Invite Link Modal */}
       {inviteModalVisible && (
-        <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
+        <div className="vk-overlay" style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
           <div role="dialog" aria-modal="true" aria-labelledby="invite-modal-title" style={{ position: 'relative', background: colors.white, borderRadius: 16, minWidth: 300, maxWidth: 400, boxShadow: '0 2px 16px rgba(0,0,0,0.12)', padding: 24 }}>
-            <button type="button" aria-label="Close invitation dialog" onClick={closeInviteModal} style={{ position: 'absolute', top: 10, right: 10, width: 30, height: 30, display: 'grid', placeItems: 'center', padding: 0, border: 0, borderRadius: '50%', background: '#f2f2f2', color: colors.gray.dark, cursor: 'pointer' }}><X size={17} /></button>
+            <button type="button" aria-label="Close invitation dialog" onClick={closeInviteModal} style={{ position: 'absolute', top: 10, right: 10, width: 30, height: 30, display: 'grid', placeItems: 'center', padding: 0, border: 0, borderRadius: '50%', background: 'var(--subtle)', color: colors.gray.dark, cursor: 'pointer' }}><X size={17} /></button>
             <div style={{ display: 'flex', alignItems: 'center', marginBottom: 16, gap: 8, paddingRight: 24 }}>
-              <UserPlus size={24} color={colors.primary} />
+              <UserPlus size={24} color="currentColor" style={{ color: colors.primary }} />
               <h3 id="invite-modal-title" style={{ margin: 0, fontSize: 20, fontWeight: 700, color: colors.primary }}>Invite New Member</h3>
             </div>
             <p style={{ color: colors.gray.dark, fontSize: 14, marginBottom: 16 }}>
               Share this link with someone you'd like to invite to the Vakshesa Directory. The link is valid for 7 days.
             </p>
-            <p style={{ color: '#C62828', fontSize: 13, fontWeight: 600, margin: '0 0 8px' }}>
+            <p style={{ color: 'var(--danger)', fontSize: 13, fontWeight: 600, margin: '0 0 8px' }}>
               Kindly explain relationship of the invitee with Vakshesa - this will help our admins vet who has access to this directory *
             </p>
             <textarea
@@ -551,14 +567,14 @@ const DirectoryScreen: React.FC = () => {
                 boxSizing: 'border-box',
                 padding: 12,
                 borderRadius: 8,
-                border: `1px solid ${relationshipError ? '#C62828' : colors.gray.border}`,
+                border: `1px solid ${relationshipError ? 'var(--danger)' : colors.gray.border}`,
                 fontSize: 14,
                 marginBottom: 4,
                 resize: 'vertical',
               }}
             />
             {relationshipError && (
-              <p style={{ color: '#C62828', fontSize: 12, margin: '0 0 8px' }}>{relationshipError}</p>
+              <p style={{ color: 'var(--danger)', fontSize: 12, margin: '0 0 8px' }}>{relationshipError}</p>
             )}
             {!inviteLink ? (
               <button
@@ -603,7 +619,7 @@ const DirectoryScreen: React.FC = () => {
                     borderRadius: 8,
                     border: 'none',
                     background: '#25D366',
-                    color: colors.white,
+                    color: 'var(--on-accent)',
                     fontWeight: 600,
                     fontSize: 15,
                     cursor: 'pointer',

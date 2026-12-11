@@ -1,0 +1,97 @@
+.lg {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 18px 40px;
+  background:
+    radial-gradient(90% 50% at 50% 0%, var(--paper) 0%, transparent 70%),
+    var(--canvas);
+}
+
+.lg-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 460px;
+  padding: 14px 0;
+}
+
+.lg-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 420px;
+  box-sizing: border-box;
+  margin-top: 8px;
+  padding: 30px 24px 26px;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: var(--paper);
+  box-shadow: var(--shadow-md);
+  text-align: center;
+}
+
+.lg-crest {
+  width: clamp(150px, 44vw, 190px);
+  aspect-ratio: 1;
+  margin-bottom: 22px;
+  border-radius: 30px;
+}
+
+.lg-crest video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: scale(1.16) translateY(-2%);
+  background: var(--crest-plate);
+}
+
+.lg-title {
+  margin: 10px 0 0;
+  font-size: 40px;
+  line-height: 1;
+}
+
+.lg-subtitle {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.lg-form {
+  width: 100%;
+  margin-top: 26px;
+  text-align: left;
+}
+
+.lg-label-gap {
+  margin-top: 16px;
+}
+
+.lg-error {
+  margin-bottom: 16px;
+  padding: 11px 14px;
+  border: 1px solid var(--danger-line);
+  border-radius: 12px;
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: 14px;
+}
+
+.lg-submit {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 22px;
+  font-size: 16px;
+}
+
+.lg-note {
+  max-width: 300px;
+  margin: 20px 0 0;
+  color: var(--faint);
+  font-size: 13px;
+  line-height: 1.5;
+}

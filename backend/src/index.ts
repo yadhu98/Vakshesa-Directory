@@ -16,6 +16,12 @@ import adminRoutes from './routes/admin';
 import familyRoutes from './routes/families';
 import tokenRoutes from './routes/tokens';
 import inviteRoutes from './routes/inviteRoutes';
+import sthaniRoutes from './routes/sthanis';
+import feedRoutes from './routes/feed';
+import kovilakamRoutes from './routes/kovilakams';
+import notificationRoutes from './routes/notifications';
+import assistantRoutes from './routes/assistant';
+import { ensureDefaultKovilakams } from './controllers/kovilakamController';
 import { wsService } from './services/websocket';
 import { DEFAULT_PRIVACY_SETTINGS } from './models/User';
 
@@ -68,6 +74,11 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/families', familyRoutes);
 app.use('/api/tokens', tokenRoutes);
 app.use('/api/invites', inviteRoutes);
+app.use('/api/sthanis', sthaniRoutes);
+app.use('/api/feed', feedRoutes);
+app.use('/api/kovilakams', kovilakamRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/assistant', assistantRoutes);
 
 // Events
 import eventRoutes from './routes/events';
@@ -216,9 +227,14 @@ const initializeLocalFamilyTreeTestUsers = async () => {
       { firstName: 'Kiran', lastName: 'Raja', gender: 'male', house: 'Aripra' },
       { firstName: 'Priya', lastName: 'KC', gender: 'female', house: 'Kadannamanna' },
       { firstName: 'Anand', lastName: 'MC', gender: 'male', house: 'Mankada' },
+      // Members with shared phone numbers, for testing "call …" in the assistant.
+      { firstName: 'Hareesh', lastName: 'Kumar', gender: 'male', house: 'Kadannamanna', sharePhone: true },
+      { firstName: 'Satheesh', lastName: 'Nair', gender: 'male', house: 'Mankada', sharePhone: true },
+      { firstName: 'Yadhu', lastName: 'Krishnan', gender: 'male', house: 'Ayiranazhi', sharePhone: true },
     ];
     let created = 0;
-    for (const [index, person] of users.entries()) {
+    for (const [index, entry] of users.entries()) {
+      const { sharePhone, ...person } = entry as typeof entry & { sharePhone?: boolean };
       const suffix = String(index + 1).padStart(2, '0');
       const email = `familytree.test.${suffix}@local.invalid`;
       const phone = `90000000${String(index + 1).padStart(2, '0')}`;
@@ -231,7 +247,9 @@ const initializeLocalFamilyTreeTestUsers = async () => {
         role: 'user',
         isSuperUser: false,
         membershipStatus: 'Approved',
-        privacySettings: { ...DEFAULT_PRIVACY_SETTINGS },
+        privacySettings: sharePhone
+          ? { ...DEFAULT_PRIVACY_SETTINGS, phone: 'family', countryCode: 'family' }
+          : { ...DEFAULT_PRIVACY_SETTINGS },
         familyId: superAdmin.familyId,
         isActive: true,
       };
@@ -251,6 +269,69 @@ const initializeLocalFamilyTreeTestUsers = async () => {
     console.log(`✅ Local family-tree test accounts ready (${created} added; all use password 123456)`);
   } catch (error) {
     console.error('❌ Failed to initialize local family-tree test accounts:', error);
+  }
+};
+
+// Development only: a regular (non-super) admin for testing admin features.
+const initializeLocalTestAdmin = async () => {
+  if (process.env.NODE_ENV === 'production') return;
+  try {
+    const phone = '9000000099';
+    const superAdmin = await db.findOne('users', { email: 'admin@vakshesa.com' });
+    if (!superAdmin?.familyId) return;
+    const { hashPassword } = await import('./utils/auth');
+    const fields = {
+      firstName: 'Test',
+      lastName: 'Admin',
+      email: 'testadmin@local.invalid',
+      phone,
+      countryCode: '+91',
+      password: await hashPassword('123456'),
+      role: 'admin',
+      isSuperUser: false,
+      membershipStatus: 'Approved',
+      privacySettings: { ...DEFAULT_PRIVACY_SETTINGS },
+      familyId: superAdmin.familyId,
+      house: 'Kadannamanna',
+      gender: 'male',
+      isActive: true,
+    };
+    const existing = await db.findOne('users', { phone });
+    if (existing) await db.updateOne('users', { _id: existing._id }, fields);
+    else await db.create('users', fields);
+    console.log(`✅ Local test admin ready (${phone} / testadmin@local.invalid, password 123456)`);
+  } catch (error) {
+    console.error('❌ Failed to initialize local test admin:', error);
+  }
+};
+
+// Development only: placeholder sthanis so the landing page has content to
+// show. They are clearly marked as samples and are never created in production.
+const initializeSampleSthanis = async () => {
+  if (process.env.NODE_ENV === 'production') return;
+  try {
+    const existing = await db.find('sthanis', {});
+    if (existing.length) return;
+    const samples = [
+      { title: 'First Sthani', titleMl: 'ഒന്നാം സ്ഥാനി', house: 'Kadannamanna' },
+      { title: 'Second Sthani', titleMl: 'രണ്ടാം സ്ഥാനി', house: 'Mankada' },
+      { title: 'Third Sthani', titleMl: 'മൂന്നാം സ്ഥാനി', house: 'Ayiranazhi' },
+      { title: 'Fourth Sthani', titleMl: 'നാലാം സ്ഥാനി', house: 'Aripra' },
+    ];
+    for (const [index, sample] of samples.entries()) {
+      await db.create('sthanis', {
+        ...sample,
+        name: `Sample Sthani ${index + 1}`,
+        since: null,
+        description: 'Sample entry for local development. Replace or remove it from Admin → Sthanis in the app.',
+        image: null,
+        order: index,
+        isActive: true,
+      });
+    }
+    console.log(`✅ Local sample sthanis ready (${samples.length} added)`);
+  } catch (error) {
+    console.error('❌ Failed to initialize sample sthanis:', error);
   }
 };
 
@@ -280,6 +361,9 @@ const startServer = async () => {
     await initializeSuperAdmin();
     await initializeLocalTestUser();
     await initializeLocalFamilyTreeTestUsers();
+    await ensureDefaultKovilakams();
+    await initializeLocalTestAdmin();
+    await initializeSampleSthanis();
     
     // Initialize WebSocket server
     wsService.initialize(server);

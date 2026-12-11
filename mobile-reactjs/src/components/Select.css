@@ -1,0 +1,111 @@
+/* Custom dropdown (see Select.tsx) */
+
+.vk-select {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  box-sizing: border-box;
+  padding: 12px 12px 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+
+.vk-select:hover:not(:disabled) { border-color: var(--line-strong); }
+.vk-select.is-open,
+.vk-select:focus-visible {
+  outline: none;
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px var(--line-soft);
+}
+.vk-select:disabled { opacity: 0.55; cursor: not-allowed; }
+/* no press-shrink on a form field */
+.vk-select:active { transform: none !important; }
+
+.vk-select__value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vk-select.is-empty .vk-select__value { color: var(--faint); }
+
+.vk-select__chevron {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  margin-left: auto;
+  color: var(--muted);
+  transition: transform 0.25s var(--ease);
+}
+.vk-select.is-open .vk-select__chevron { transform: rotate(180deg); color: var(--ink); }
+
+/* Fields that use .vk-field keep their own look */
+.vk-select.vk-field { background: var(--subtle); }
+.vk-select.vk-field.is-open { background: var(--paper); }
+
+.vk-select__list {
+  position: fixed;
+  z-index: 6000;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: var(--shadow-lg);
+  transform-origin: top center;
+  animation: vk-select-in 0.18s var(--ease) both;
+}
+.vk-select__list.is-above { transform-origin: bottom center; }
+
+@keyframes vk-select-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+.vk-select__list.is-above { animation-name: vk-select-in-above; }
+@keyframes vk-select-in-above {
+  from { opacity: 0; transform: translateY(4px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+.vk-select__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 15.5px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.vk-select__option.is-active { background: var(--subtle); }
+.vk-select__option.is-selected { color: var(--ink); font-weight: 600; }
+.vk-select__option.is-disabled { color: var(--faint); cursor: not-allowed; }
+
+.vk-select__label { flex: 1; min-width: 0; }
+.vk-select__check { display: grid; place-items: center; color: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .vk-select__list { animation: none; }
+}

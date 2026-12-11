@@ -17,6 +17,11 @@ import { RegistrationRequest } from '../models/RegistrationRequest';
 import { AuditEvent } from '../models/AuditEvent';
 import { Announcement } from '../models/Announcement';
 import { Relationship } from '../models/Relationship';
+import { Sthani } from '../models/Sthani';
+import { Post } from '../models/Post';
+import { Kovilakam } from '../models/Kovilakam';
+import { AssistantSettings } from '../models/AssistantSettings';
+import { AssistantUsage } from '../models/AssistantUsage';
 
 // Storage interface to match in-memory storage
 interface StorageRecord {
@@ -48,6 +53,11 @@ class MongoDBStorage {
       auditevents: AuditEvent as any,
       announcements: Announcement as any,
       relationships: Relationship as any,
+      sthanis: Sthani as any,
+      posts: Post as any,
+      kovilakams: Kovilakam as any,
+      assistantsettings: AssistantSettings as any,
+      assistantusage: AssistantUsage as any,
       // For collections without models, we'll create them dynamically
     };
   }
