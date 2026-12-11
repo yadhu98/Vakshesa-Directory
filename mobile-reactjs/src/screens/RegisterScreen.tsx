@@ -2,6 +2,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { authService, inviteService } from '../services/api';
+import Select from '../components/Select';
+import { COUNTRY_CODES, countryCodeShort } from '../utils/countryCodes';
 
 // NOTE: invite validation intentionally uses the shared axios instance in
 // services/api.ts so local dev (localhost:5001) and production stay in sync.
@@ -24,14 +26,14 @@ const initialForm = {
 const styles: { [key: string]: React.CSSProperties } = {
   container: {
     minHeight: '100vh',
-    background: '#000',
+    background: 'var(--ink)',
     display: 'flex',
     justifyContent: 'center',
     alignItems: 'center',
   },
   content: {
     padding: 24,
-    background: '#fff',
+    background: 'var(--paper)',
     borderRadius: 16,
     width: '100%',
     maxWidth: 400,
@@ -41,35 +43,35 @@ const styles: { [key: string]: React.CSSProperties } = {
     fontSize: 28,
     fontWeight: 'bold',
     textAlign: 'center',
-    color: '#000',
+    color: 'var(--ink)',
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 14,
     textAlign: 'center',
-    color: '#666',
+    color: 'var(--muted)',
     marginBottom: 24,
   },
   input: {
     width: '100%',
-    border: '1px solid #E0E0E0',
+    border: '1px solid var(--line)',
     padding: 12,
     borderRadius: 8,
     marginBottom: 12,
     fontSize: 16,
-    color: '#000',
-    background: '#F5F5F5',
+    color: 'var(--ink)',
+    background: 'var(--subtle)',
     boxSizing: 'border-box',
   },
   button: {
-    background: '#000',
+    background: 'var(--ink)',
     padding: 16,
     borderRadius: 12,
     marginTop: 24,
     alignItems: 'center',
     border: 'none',
     width: '100%',
-    color: '#fff',
+    color: 'var(--paper)',
     fontSize: 16,
     fontWeight: 600,
     cursor: 'pointer',
@@ -82,14 +84,14 @@ const styles: { [key: string]: React.CSSProperties } = {
   sectionTitle: {
     fontSize: 18,
     fontWeight: 600,
-    color: '#000',
+    color: 'var(--ink)',
     marginTop: 20,
     marginBottom: 12,
   },
   label: {
     fontSize: 14,
     fontWeight: 500,
-    color: '#666',
+    color: 'var(--muted)',
     marginBottom: 8,
     marginTop: 8,
   },
@@ -103,16 +105,16 @@ const styles: { [key: string]: React.CSSProperties } = {
     flex: 1,
     padding: 12,
     borderRadius: 8,
-    border: '1px solid #E0E0E0',
+    border: '1px solid var(--line)',
     alignItems: 'center',
-    background: '#F5F5F5',
+    background: 'var(--subtle)',
     cursor: 'pointer',
     textAlign: 'center',
   },
   radioButtonSelected: {
-    background: '#000',
-    border: '1px solid #000',
-    color: '#fff',
+    background: 'var(--ink)',
+    border: '1px solid var(--ink)',
+    color: 'var(--paper)',
   },
   houseGrid: {
     display: 'flex',
@@ -124,17 +126,17 @@ const styles: { [key: string]: React.CSSProperties } = {
     width: '48%',
     padding: 12,
     borderRadius: 8,
-    border: '1px solid #E0E0E0',
+    border: '1px solid var(--line)',
     alignItems: 'center',
-    background: '#F5F5F5',
+    background: 'var(--subtle)',
     cursor: 'pointer',
     textAlign: 'center',
     marginBottom: 8,
   },
   houseButtonSelected: {
-    background: '#000',
-    border: '1px solid #000',
-    color: '#fff',
+    background: 'var(--ink)',
+    border: '1px solid var(--ink)',
+    color: 'var(--paper)',
   },
   textArea: {
     height: 80,
@@ -142,21 +144,21 @@ const styles: { [key: string]: React.CSSProperties } = {
     resize: 'vertical',
   },
   errorContainer: {
-    background: '#FEE',
-    border: '1px solid #FCC',
+    background: 'var(--danger-bg)',
+    border: '1px solid var(--danger-line)',
     padding: 12,
     borderRadius: 8,
     marginBottom: 16,
     textAlign: 'center',
   },
   errorText: {
-    color: '#C00',
+    color: 'var(--danger)',
     fontSize: 14,
   },
   linkButton: {
     marginTop: 16,
     textAlign: 'center',
-    color: '#000',
+    color: 'var(--ink)',
     fontSize: 14,
     fontWeight: 500,
     cursor: 'pointer',
@@ -298,10 +300,10 @@ const RegisterScreen: React.FC = () => {
               type="button"
               style={{
                 ...styles.button,
-                background: '#666',
+                background: 'var(--muted)',
                 marginTop: 0,
               }}
-              onClick={() => navigate('/')}
+              onClick={() => navigate('/login')}
             >
               Return to Login
             </button>
@@ -311,8 +313,8 @@ const RegisterScreen: React.FC = () => {
         {submitted && (
           <div style={{ textAlign: 'center', padding: '12px 0' }}>
             <h2 style={{ fontSize: 20, fontWeight: 700, marginBottom: 8 }}>Request submitted</h2>
-            <p style={{ color: '#555', lineHeight: 1.5 }}>Your registration for {familyName} is <strong>Pending Approval</strong>. An admin must approve it before you can access the directory. Sign in later to check your request status.</p>
-            <button type="button" style={styles.button} onClick={() => navigate('/', { replace: true })}>Go to Sign In</button>
+            <p style={{ color: 'var(--gray-700)', lineHeight: 1.5 }}>Your registration for {familyName} is <strong>Pending Approval</strong>. An admin must approve it before you can access the directory. Sign in later to check your request status.</p>
+            <button type="button" style={styles.button} onClick={() => navigate('/login', { replace: true })}>Go to Sign In</button>
           </div>
         )}
 
@@ -321,18 +323,18 @@ const RegisterScreen: React.FC = () => {
           {reviewing ? (
             <div>
               <div style={styles.sectionTitle}>Review your request</div>
-              <p style={{ color: '#555', marginBottom: 16 }}>You are requesting access to <strong>{familyName}</strong>. Review the information below before sending it to an admin.</p>
+              <p style={{ color: 'var(--gray-700)', marginBottom: 16 }}>You are requesting access to <strong>{familyName}</strong>. Review the information below before sending it to an admin.</p>
               <dl style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, fontSize: 14 }}>
-                <div><dt style={{ color: '#777' }}>Name</dt><dd>{form.firstName} {form.lastName}</dd></div>
-                <div><dt style={{ color: '#777' }}>Email</dt><dd>{form.email || 'Not provided'}</dd></div>
-                <div><dt style={{ color: '#777' }}>Phone</dt><dd>{form.countryCode} {form.phone}</dd></div>
-                <div><dt style={{ color: '#777' }}>House</dt><dd>{form.house}</dd></div>
-                <div><dt style={{ color: '#777' }}>Gender</dt><dd>{form.gender}</dd></div>
-                <div><dt style={{ color: '#777' }}>Occupation</dt><dd>{form.profession || 'Not provided'}</dd></div>
-                <div style={{ gridColumn: '1 / -1' }}><dt style={{ color: '#777' }}>Address</dt><dd>{form.address || 'Not provided'}</dd></div>
+                <div><dt style={{ color: 'var(--faint)' }}>Name</dt><dd>{form.firstName} {form.lastName}</dd></div>
+                <div><dt style={{ color: 'var(--faint)' }}>Email</dt><dd>{form.email || 'Not provided'}</dd></div>
+                <div><dt style={{ color: 'var(--faint)' }}>Phone</dt><dd>{form.countryCode} {form.phone}</dd></div>
+                <div><dt style={{ color: 'var(--faint)' }}>House</dt><dd>{form.house}</dd></div>
+                <div><dt style={{ color: 'var(--faint)' }}>Gender</dt><dd>{form.gender}</dd></div>
+                <div><dt style={{ color: 'var(--faint)' }}>Occupation</dt><dd>{form.profession || 'Not provided'}</dd></div>
+                <div style={{ gridColumn: '1 / -1' }}><dt style={{ color: 'var(--faint)' }}>Address</dt><dd>{form.address || 'Not provided'}</dd></div>
               </dl>
-              <p style={{ marginTop: 16, fontSize: 13, color: '#666' }}>Your password is set and will not be shown to the reviewing admin.</p>
-              <button type="button" style={{ ...styles.button, background: '#666', marginTop: 12 }} onClick={() => setReviewing(false)} disabled={loading}>Back to edit</button>
+              <p style={{ marginTop: 16, fontSize: 13, color: 'var(--muted)' }}>Your password is set and will not be shown to the reviewing admin.</p>
+              <button type="button" style={{ ...styles.button, background: 'var(--muted)', marginTop: 12 }} onClick={() => setReviewing(false)} disabled={loading}>Back to edit</button>
               <button style={{ ...styles.button, marginTop: 10, ...(loading ? styles.buttonDisabled : {}) }} type="submit" disabled={loading}>
                 {loading ? 'Submitting...' : 'Request access'}
               </button>
@@ -344,63 +346,15 @@ const RegisterScreen: React.FC = () => {
         <input style={styles.input} placeholder="Email (optional)" value={form.email} onChange={e => handleChange('email', e.target.value)} disabled={loading || !!invitedEmail} type="email" />
         
         <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-          <select 
-            style={{ ...styles.input, marginBottom: 0, width: '35%' }} 
-            value={form.countryCode} 
-            onChange={e => handleChange('countryCode', e.target.value)} 
+          <Select
+            aria-label="Country code"
+            value={form.countryCode}
+            onChange={value => handleChange('countryCode', value)}
+            options={COUNTRY_CODES}
+            displayValue={countryCodeShort}
             disabled={loading}
-          >
-            <option value="+91">🇮🇳 +91 India</option>
-            <option value="+971">🇦🇪 +971 UAE</option>
-            <option value="+966">🇸🇦 +966 Saudi Arabia</option>
-            <option value="+965">🇰🇼 +965 Kuwait</option>
-            <option value="+974">🇶🇦 +974 Qatar</option>
-            <option value="+968">🇴🇲 +968 Oman</option>
-            <option value="+973">🇧🇭 +973 Bahrain</option>
-            <option value="+1">🇺🇸 +1 USA/Canada</option>
-            <option value="+44">🇬🇧 +44 UK</option>
-            <option value="+61">🇦🇺 +61 Australia</option>
-            <option value="+64">🇳🇿 +64 New Zealand</option>
-            <option value="+65">🇸🇬 +65 Singapore</option>
-            <option value="+60">🇲🇾 +60 Malaysia</option>
-            <option value="+66">🇹🇭 +66 Thailand</option>
-            <option value="+63">🇵🇭 +63 Philippines</option>
-            <option value="+62">🇮🇩 +62 Indonesia</option>
-            <option value="+84">🇻🇳 +84 Vietnam</option>
-            <option value="+86">🇨🇳 +86 China</option>
-            <option value="+81">🇯🇵 +81 Japan</option>
-            <option value="+82">🇰🇷 +82 South Korea</option>
-            <option value="+92">🇵🇰 +92 Pakistan</option>
-            <option value="+880">🇧🇩 +880 Bangladesh</option>
-            <option value="+94">🇱🇰 +94 Sri Lanka</option>
-            <option value="+977">🇳🇵 +977 Nepal</option>
-            <option value="+20">🇪🇬 +20 Egypt</option>
-            <option value="+27">🇿🇦 +27 South Africa</option>
-            <option value="+49">🇩🇪 +49 Germany</option>
-            <option value="+33">🇫🇷 +33 France</option>
-            <option value="+39">🇮🇹 +39 Italy</option>
-            <option value="+34">🇪🇸 +34 Spain</option>
-            <option value="+31">🇳🇱 +31 Netherlands</option>
-            <option value="+32">🇧🇪 +32 Belgium</option>
-            <option value="+41">🇨🇭 +41 Switzerland</option>
-            <option value="+43">🇦🇹 +43 Austria</option>
-            <option value="+46">🇸🇪 +46 Sweden</option>
-            <option value="+47">🇳🇴 +47 Norway</option>
-            <option value="+45">🇩🇰 +45 Denmark</option>
-            <option value="+358">🇫🇮 +358 Finland</option>
-            <option value="+353">🇮🇪 +353 Ireland</option>
-            <option value="+351">🇵🇹 +351 Portugal</option>
-            <option value="+30">🇬🇷 +30 Greece</option>
-            <option value="+48">🇵🇱 +48 Poland</option>
-            <option value="+7">🇷🇺 +7 Russia</option>
-            <option value="+90">🇹🇷 +90 Turkey</option>
-            <option value="+972">🇮🇱 +972 Israel</option>
-            <option value="+961">🇱🇧 +961 Lebanon</option>
-            <option value="+962">🇯🇴 +962 Jordan</option>
-            <option value="+55">🇧🇷 +55 Brazil</option>
-            <option value="+52">🇲🇽 +52 Mexico</option>
-            <option value="+54">🇦🇷 +54 Argentina</option>
-          </select>
+            style={{ width: '38%', flex: '0 0 38%' }}
+          />
           <input 
             style={{ ...styles.input, marginBottom: 0, flex: 1 }} 
             placeholder="Phone Number *" 
@@ -413,10 +367,10 @@ const RegisterScreen: React.FC = () => {
         <div style={styles.label}>Gender *</div>
         <div style={styles.radioGroup}>
           <div style={{ ...styles.radioButton, ...(form.gender === 'male' ? styles.radioButtonSelected : {}) }} onClick={() => !loading && handleChange('gender', 'male')}>
-            <span style={{ color: form.gender === 'male' ? '#fff' : '#666' }}>Male</span>
+            <span style={{ color: form.gender === 'male' ? 'var(--paper)' : 'var(--muted)' }}>Male</span>
           </div>
           <div style={{ ...styles.radioButton, ...(form.gender === 'female' ? styles.radioButtonSelected : {}) }} onClick={() => !loading && handleChange('gender', 'female')}>
-            <span style={{ color: form.gender === 'female' ? '#fff' : '#666' }}>Female</span>
+            <span style={{ color: form.gender === 'female' ? 'var(--paper)' : 'var(--muted)' }}>Female</span>
           </div>
         </div>
         <div style={styles.label}>House *</div>
@@ -434,7 +388,7 @@ const RegisterScreen: React.FC = () => {
               }}
               onClick={() => !loading && handleChange('house', house)}
             >
-              <span style={{ color: form.house === house ? '#fff' : '#666' }}>{house}</span>
+              <span style={{ color: form.house === house ? 'var(--paper)' : 'var(--muted)' }}>{house}</span>
             </div>
           ))}
         </div>
@@ -447,7 +401,7 @@ const RegisterScreen: React.FC = () => {
         <button style={{ ...styles.button, ...(loading ? styles.buttonDisabled : {}) }} type="submit" disabled={loading}>
           {loading ? 'Submitting...' : 'Request access to Vakshesa Directory'}
         </button>
-        <div style={styles.linkButton} onClick={() => navigate('/')}>Already have an account? Sign In</div>
+        <div style={styles.linkButton} onClick={() => navigate('/login')}>Already have an account? Sign In</div>
           </>}
           </>
         )}

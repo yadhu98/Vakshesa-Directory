@@ -5,9 +5,15 @@ interface ImageCropperProps {
   imageSrc: string;
   onCropComplete: (croppedImage: string) => void;
   onCancel: () => void;
+  /** Width / height of the crop. Defaults to 1 (square). */
+  aspect?: number;
+  cropShape?: 'round' | 'rect';
+  /** Longest edge of the output image in pixels. */
+  maxSize?: number;
+  quality?: number;
 }
 
-const ImageCropper: React.FC<ImageCropperProps> = ({ imageSrc, onCropComplete, onCancel }) => {
+const ImageCropper: React.FC<ImageCropperProps> = ({ imageSrc, onCropComplete, onCancel, aspect = 1, cropShape = 'round', maxSize = 400, quality = 0.7 }) => {
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
@@ -30,8 +36,7 @@ const ImageCropper: React.FC<ImageCropperProps> = ({ imageSrc, onCropComplete, o
 
       if (!ctx) return;
 
-      // Set canvas size to a maximum of 400x400 for profile pictures
-      const maxSize = 400;
+      // Scale the output down so its longest edge is at most maxSize
       const scale = Math.min(maxSize / croppedAreaPixels.width, maxSize / croppedAreaPixels.height, 1);
       const targetWidth = croppedAreaPixels.width * scale;
       const targetHeight = croppedAreaPixels.height * scale;
@@ -53,7 +58,7 @@ const ImageCropper: React.FC<ImageCropperProps> = ({ imageSrc, onCropComplete, o
       );
 
       // Convert to base64 with reduced quality for smaller file size
-      const croppedImage = canvas.toDataURL('image/jpeg', 0.7);
+      const croppedImage = canvas.toDataURL('image/jpeg', quality);
       console.log('Cropped image size:', (croppedImage.length / 1024).toFixed(2), 'KB');
       onCropComplete(croppedImage);
     } catch (error) {
@@ -62,7 +67,7 @@ const ImageCropper: React.FC<ImageCropperProps> = ({ imageSrc, onCropComplete, o
   };
 
   return (
-    <div style={{
+    <div className="vk-fade-in" style={{
       position: 'fixed',
       top: 0,
       left: 0,
@@ -81,7 +86,7 @@ const ImageCropper: React.FC<ImageCropperProps> = ({ imageSrc, onCropComplete, o
       <div style={{
         width: '100%',
         maxWidth: '500px',
-        background: '#fff',
+        background: 'var(--paper)',
         borderRadius: '12px',
         overflow: 'hidden',
         display: 'flex',
@@ -96,8 +101,8 @@ const ImageCropper: React.FC<ImageCropperProps> = ({ imageSrc, onCropComplete, o
             image={imageSrc}
             crop={crop}
             zoom={zoom}
-            aspect={1}
-            cropShape="round"
+            aspect={aspect}
+            cropShape={cropShape}
             showGrid={false}
             onCropChange={onCropChange}
             onZoomChange={setZoom}
@@ -107,10 +112,10 @@ const ImageCropper: React.FC<ImageCropperProps> = ({ imageSrc, onCropComplete, o
         
         <div style={{
           padding: '16px 20px 20px',
-          background: '#fff',
+          background: 'var(--paper)',
         }}>
         <div style={{ marginBottom: 16 }}>
-          <label style={{ display: 'block', fontSize: 14, marginBottom: 8, color: '#666' }}>
+          <label style={{ display: 'block', fontSize: 14, marginBottom: 8, color: 'var(--muted)' }}>
             Zoom
           </label>
           <input
@@ -131,9 +136,9 @@ const ImageCropper: React.FC<ImageCropperProps> = ({ imageSrc, onCropComplete, o
               flex: 1,
               padding: 12,
               borderRadius: 8,
-              border: '1px solid #E0E0E0',
-              background: '#fff',
-              color: '#666',
+              border: '1px solid var(--line)',
+              background: 'var(--paper)',
+              color: 'var(--muted)',
               fontSize: 16,
               fontWeight: 600,
               cursor: 'pointer',
@@ -148,8 +153,8 @@ const ImageCropper: React.FC<ImageCropperProps> = ({ imageSrc, onCropComplete, o
               padding: 12,
               borderRadius: 8,
               border: 'none',
-              background: '#000',
-              color: '#fff',
+              background: 'var(--ink)',
+              color: 'var(--paper)',
               fontSize: 16,
               fontWeight: 600,
               cursor: 'pointer',

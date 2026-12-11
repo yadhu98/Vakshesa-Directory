@@ -2,6 +2,7 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 
+import LandingScreen from './screens/LandingScreen';
 import LoginScreen from './screens/LoginScreen';
 import DirectoryScreen from './screens/DirectoryScreen';
 import EditProfileScreen from './screens/EditProfileScreen';
@@ -13,6 +14,9 @@ import AnnouncementsScreen from './screens/AnnouncementsScreen';
 import CalendarScreen from './screens/CalendarScreen';
 import FamilyTreeScreen from './screens/FamilyTreeScreen';
 import FooterNav from './components/FooterNav';
+import TapFeedback from './components/TapFeedback';
+import FeedScreen from './screens/FeedScreen';
+import Sahayi from './components/assistant/Sahayi';
 import { isAdminUser } from './services/api';
 
 // Protected Route Component
@@ -21,7 +25,7 @@ const ProtectedRoute: React.FC<{ children: React.ReactElement }> = ({ children }
   const userData = localStorage.getItem('userData');
   
   if (!token || !userData) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/login" replace />;
   }
   
   return children;
@@ -39,13 +43,16 @@ const AdminRoute: React.FC<{ children: React.ReactElement }> = ({ children }) =>
 // Routes Component
 const AppRoutes: React.FC = () => {
   const location = useLocation();
-  const showFooter = !['/', '/register'].includes(location.pathname);
+  const showFooter = !['/', '/login', '/register'].includes(location.pathname);
   
   return (
     <>
-      <Routes>
+      <TapFeedback />
+      <div className="vk-route" key={location.pathname}>
+      <Routes location={location}>
         {/* Public Routes */}
-        <Route path="/" element={<LoginScreen />} />
+        <Route path="/" element={<LandingScreen />} />
+        <Route path="/login" element={<LoginScreen />} />
         <Route path="/register" element={<RegisterScreen />} />
         
         {/* Protected Routes */}
@@ -57,6 +64,7 @@ const AppRoutes: React.FC = () => {
             </ProtectedRoute>
           } 
         />
+        <Route path="/feed" element={<ProtectedRoute><FeedScreen /></ProtectedRoute>} />
         <Route
           path="/announcements"
           element={<ProtectedRoute><AnnouncementsScreen /></ProtectedRoute>}
@@ -105,7 +113,9 @@ const AppRoutes: React.FC = () => {
         {/* 404 Fallback - redirect to home */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </div>
       {showFooter && <FooterNav />}
+      <Sahayi />
     </>
   );
 };

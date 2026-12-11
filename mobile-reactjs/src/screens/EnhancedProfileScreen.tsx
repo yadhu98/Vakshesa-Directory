@@ -6,29 +6,29 @@ import FamilyRelationshipsPanel from '../components/FamilyRelationshipsPanel';
 import AppHeader from '../components/AppHeader';
 
 const styles = {
-  container: { background: '#fff', minHeight: '100vh' },
+  container: { background: 'var(--canvas)', minHeight: '100vh' },
   scroll: { maxWidth: 480, margin: '0 auto', padding: 0 },
   loading: { display: 'flex', justifyContent: 'center', alignItems: 'center', height: '60vh' },
   headerCard: {
-    background: '#000', color: '#fff', padding: 24, textAlign: 'center', borderBottomLeftRadius: 24, borderBottomRightRadius: 24,
+    background: 'var(--ink)', color: 'var(--paper)', padding: 24, textAlign: 'center', borderBottomLeftRadius: 24, borderBottomRightRadius: 24,
   },
   avatar: {
-    width: 80, height: 80, borderRadius: '50%', background: '#fff', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 32, fontWeight: 600, margin: '0 auto 16px',
+    width: 80, height: 80, borderRadius: '50%', background: 'var(--paper)', color: 'var(--ink)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 32, fontWeight: 600, margin: '0 auto 16px',
   },
   name: { fontSize: 24, fontWeight: 700, marginBottom: 4 },
   email: { fontSize: 14, marginBottom: 12 },
-  badge: { display: 'inline-block', background: '#fff', color: '#000', padding: '6px 12px', borderRadius: 12, border: '1px solid #E0E0E0', fontSize: 12, fontWeight: 600 },
+  badge: { display: 'inline-block', background: 'var(--paper)', color: 'var(--ink)', padding: '6px 12px', borderRadius: 12, border: '1px solid var(--line)', fontSize: 12, fontWeight: 600 },
   statsGrid: { display: 'flex', gap: 12, padding: 16 },
-  statCard: { flex: 1, background: '#F5F5F5', padding: 20, borderRadius: 12, alignItems: 'center', border: '1px solid #E0E0E0', textAlign: 'center' },
-  statValue: { fontSize: 28, fontWeight: 700, color: '#000', marginBottom: 4 },
-  statLabel: { fontSize: 14, color: '#666' },
-  section: { background: '#fff', margin: '16px', marginBottom: 16, padding: 16, borderRadius: 12, border: '1px solid #E0E0E0' },
-  sectionTitle: { fontSize: 18, fontWeight: 600, color: '#000', marginBottom: 16 },
+  statCard: { flex: 1, background: 'var(--subtle)', padding: 20, borderRadius: 12, alignItems: 'center', border: '1px solid var(--line)', textAlign: 'center' },
+  statValue: { fontSize: 28, fontWeight: 700, color: 'var(--ink)', marginBottom: 4 },
+  statLabel: { fontSize: 14, color: 'var(--muted)' },
+  section: { background: 'var(--paper)', margin: '16px', marginBottom: 16, padding: 16, borderRadius: 12, border: '1px solid var(--line)' },
+  sectionTitle: { fontSize: 18, fontWeight: 600, color: 'var(--ink)', marginBottom: 16 },
   infoRow: { marginBottom: 12 },
-  infoLabel: { fontSize: 12, color: '#666', marginBottom: 4, fontWeight: 500 },
-  infoValue: { fontSize: 15, color: '#000' },
+  infoLabel: { fontSize: 12, color: 'var(--muted)', marginBottom: 4, fontWeight: 500 },
+  infoValue: { fontSize: 15, color: 'var(--ink)' },
   infoValueMultiline: { lineHeight: '22px' },
-  editButton: { background: '#000', color: '#fff', margin: '16px', padding: 16, borderRadius: 12, textAlign: 'center', fontWeight: 600, fontSize: 16, cursor: 'pointer' },
+  editButton: { background: 'var(--ink)', color: 'var(--paper)', margin: '16px', padding: 16, borderRadius: 12, textAlign: 'center', fontWeight: 600, fontSize: 16, cursor: 'pointer' },
 };
 
 const InfoRow = ({ label, value, multiline }: { label: string; value: any; multiline?: boolean }) => (
@@ -162,8 +162,8 @@ const EnhancedProfileScreen = () => {
           <div style={styles.sectionTitle}>Access</div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
             <div>
-              <div style={{ fontSize: 15, color: '#000', fontWeight: 500 }}>Family admin</div>
-              <div style={{ fontSize: 12, color: '#666', marginTop: 2 }}>
+              <div style={{ fontSize: 15, color: 'var(--ink)', fontWeight: 500 }}>Family admin</div>
+              <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
                 Admins can approve member requests and manage other admins.
               </div>
             </div>
@@ -180,7 +180,7 @@ const EnhancedProfileScreen = () => {
                 borderRadius: 15,
                 border: 'none',
                 padding: 3,
-                background: profile.role === 'admin' ? '#1B8A5A' : '#CCCCCC',
+                background: profile.role === 'admin' ? 'var(--success)' : 'var(--line-strong)',
                 cursor: savingRole ? 'not-allowed' : 'pointer',
                 opacity: savingRole ? 0.6 : 1,
                 display: 'flex',
@@ -190,10 +190,10 @@ const EnhancedProfileScreen = () => {
                 transition: 'background 0.2s',
               }}
             >
-              <span style={{ width: 24, height: 24, borderRadius: '50%', background: '#fff', display: 'block', boxShadow: '0 1px 3px rgba(0,0,0,0.3)' }} />
+              <span style={{ width: 24, height: 24, borderRadius: '50%', background: 'var(--paper)', display: 'block', boxShadow: '0 1px 3px rgba(0,0,0,0.3)' }} />
             </button>
           </div>
-          <div style={{ fontSize: 12, color: '#999', marginTop: 10 }}>
+          <div style={{ fontSize: 12, color: 'var(--gray-400)', marginTop: 10 }}>
             {profile.role === 'admin' ? 'This member is currently an admin.' : 'This member is a regular member.'}
           </div>
         </div>
@@ -201,7 +201,7 @@ const EnhancedProfileScreen = () => {
       {canManageAdmin && (
         <div style={styles.section}>
           <div style={styles.sectionTitle}>Admin Actions</div>
-          <div style={{ fontSize: 13, color: '#666', marginBottom: 12 }}>
+          <div style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 12 }}>
             Resetting signs this member out of all devices. Share the new temporary password with them directly.
           </div>
           <button
@@ -210,8 +210,8 @@ const EnhancedProfileScreen = () => {
             disabled={resettingPassword}
             style={{
               width: '100%',
-              background: resettingPassword ? '#999' : '#C62828',
-              color: '#fff',
+              background: resettingPassword ? 'var(--gray-400)' : 'var(--danger)',
+              color: 'var(--paper)',
               border: 'none',
               borderRadius: 12,
               padding: '14px 16px',
@@ -223,7 +223,7 @@ const EnhancedProfileScreen = () => {
             {resettingPassword ? 'Resetting...' : 'Reset password to Password123'}
           </button>
           {resetMessage && (
-            <div style={{ fontSize: 13, marginTop: 10, color: resetMessage.startsWith('Password has been reset') ? '#1B8A5A' : '#C62828' }}>
+            <div style={{ fontSize: 13, marginTop: 10, color: resetMessage.startsWith('Password has been reset') ? 'var(--success)' : 'var(--danger)' }}>
               {resetMessage}
             </div>
           )}

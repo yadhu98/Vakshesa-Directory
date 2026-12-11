@@ -1,16 +1,19 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Check, X, ChevronRight, Users } from 'feather-icons-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Check, X, ChevronRight, Users, RefreshCw } from 'feather-icons-react';
 import AppHeader from '../components/AppHeader';
+import SthaniManager from '../components/SthaniManager';
+import KovilakamManager from '../components/KovilakamManager';
+import AssistantAdmin from '../components/assistant/AssistantAdmin';
 import { adminService } from '../services/api';
 import './AdminScreen.css';
 
 const colors = {
-  primary: '#000000',
-  white: '#FFFFFF',
-  gray: { light: '#F5F5F5', border: '#E0E0E0', medium: '#999999', dark: '#666666' },
-  green: '#1B8A5A',
-  red: '#C62828',
+  primary: 'var(--ink)',
+  white: 'var(--paper)',
+  gray: { light: 'var(--subtle)', border: 'var(--line)', medium: 'var(--gray-400)', dark: 'var(--muted)' },
+  green: 'var(--success)',
+  red: 'var(--danger)',
 };
 
 type FilterKey = 'Pending' | 'Approved' | 'Rejected' | 'all';
@@ -62,17 +65,17 @@ const Detail = ({ label, value }: { label: string; value?: string | null }) => (
   value ? (
     <div style={{ display: 'flex', gap: 8, fontSize: 13, marginTop: 4 }}>
       <span style={{ color: colors.gray.medium, minWidth: 78 }}>{label}</span>
-      <span style={{ color: '#222', wordBreak: 'break-word' }}>{value}</span>
+      <span style={{ color: 'var(--text)', wordBreak: 'break-word' }}>{value}</span>
     </div>
   ) : null
 );
 
 const StatusPill = ({ status }: { status: RegistrationRequest['status'] }) => {
   const palette = status === 'Approved'
-    ? { bg: '#E7F4EE', fg: colors.green }
+    ? { bg: 'var(--success-bg)', fg: colors.green }
     : status === 'Rejected'
-      ? { bg: '#FCE9E9', fg: colors.red }
-      : { bg: '#FFF6E0', fg: '#8A6100' };
+      ? { bg: 'var(--danger-bg)', fg: colors.red }
+      : { bg: 'var(--warning-bg)', fg: 'var(--warning)' };
   return (
     <span style={{ background: palette.bg, color: palette.fg, fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 10 }}>
       {status}
@@ -82,6 +85,9 @@ const StatusPill = ({ status }: { status: RegistrationRequest['status'] }) => {
 
 const AdminScreen: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  const section: 'requests' | 'sthanis' | 'kovilakams' | 'assistant' = tabParam === 'sthanis' || tabParam === 'kovilakams' || tabParam === 'assistant' ? tabParam : 'requests';
   const [filter, setFilter] = useState<FilterKey>('Pending');
   const [requests, setRequests] = useState<RegistrationRequest[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -106,7 +112,7 @@ const AdminScreen: React.FC = () => {
     }
   }, []);
 
-  useEffect(() => { load(filter); }, [filter, load]);
+  useEffect(() => { if (section === 'requests') load(filter); }, [filter, load, section]);
 
   const requestsByInviterHouse = requests.reduce<Record<string, RegistrationRequest[]>>((groups, request) => {
     const house = inviterHouseForRequest(request);
@@ -138,9 +144,24 @@ const AdminScreen: React.FC = () => {
   };
 
   return (
-    <div style={{ background: colors.gray.light, minHeight: '100vh', paddingBottom: 70 }}>
+    <div style={{ background: 'var(--canvas)', minHeight: '100vh', paddingBottom: 70 }}>
       <AppHeader title="Admin" />
       <div style={{ padding: 16, maxWidth: 480, margin: '0 auto' }}>
+        <div className="admin-tabs" role="tablist" aria-label="Admin sections">
+          {([['requests', 'Requests'], ['sthanis', 'Sthanis'], ['kovilakams', 'Kovilakams'], ['assistant', 'Assistant']] as const).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={section === key}
+              className={`admin-tabs__tab${section === key ? ' is-active' : ''}`}
+              onClick={() => setSearchParams(key === 'requests' ? {} : { tab: key }, { replace: true })}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {section === 'sthanis' ? <SthaniManager /> : section === 'kovilakams' ? <KovilakamManager /> : section === 'assistant' ? <AssistantAdmin /> : <>
         <div className="admin-filter-scroller" style={{ display: 'flex', gap: 8, overflowX: 'auto', marginBottom: 22, paddingBottom: 12 }}>
           {FILTERS.map(item => {
             const isSelected = filter === item.key;
@@ -178,7 +199,7 @@ const AdminScreen: React.FC = () => {
               marginLeft: 'auto',
             }}
           >
-            ↻
+            <RefreshCw size={16} />
           </button>
         </div>
 
@@ -196,9 +217,9 @@ const AdminScreen: React.FC = () => {
             {houseGroups.map(([house, houseRequests]) => {
               const isHouseOpen = openHouse === house;
               return <section key={house} style={{ marginBottom: 12, overflow: 'hidden', border: `1px solid ${colors.gray.border}`, borderRadius: 10, background: colors.white }}>
-                <button type="button" aria-expanded={isHouseOpen} onClick={() => setOpenHouse(isHouseOpen ? '' : house)} style={{ display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '13px 14px', border: 0, background: '#eceef1', color: '#222', textAlign: 'left', font: 'inherit', cursor: 'pointer' }}>
+                <button type="button" aria-expanded={isHouseOpen} onClick={() => setOpenHouse(isHouseOpen ? '' : house)} style={{ display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '13px 14px', border: 0, background: 'var(--line-soft)', color: 'var(--text)', textAlign: 'left', font: 'inherit', cursor: 'pointer' }}>
                   <span style={{ fontWeight: 700 }}>Invited from {house}</span>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 8, color: colors.gray.dark, fontSize: 12 }}><span>{houseRequests.length} {houseRequests.length === 1 ? 'request' : 'requests'}</span><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>{isHouseOpen ? '⌄' : '›'}</span></span>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 8, color: colors.gray.dark, fontSize: 12 }}><span>{houseRequests.length} {houseRequests.length === 1 ? 'request' : 'requests'}</span><span aria-hidden="true" style={{ display: 'grid', placeItems: 'center', transition: 'transform .25s var(--ease)', transform: isHouseOpen ? 'rotate(90deg)' : 'none' }}><ChevronRight size={18} /></span></span>
                 </button>
                 {isHouseOpen && <ul style={{ listStyle: 'none', padding: '10px 12px 0', margin: 0 }}>
                 {houseRequests.map(request => {
@@ -213,9 +234,9 @@ const AdminScreen: React.FC = () => {
                 <li key={request.id} style={{ background: colors.white, marginBottom: 12, borderRadius: 8, padding: 16, boxShadow: '0 1px 4px rgba(0,0,0,0.04)', border: `1px solid ${colors.gray.border}` }}>
                   <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
                     {applicant.profilePicture ? (
-                      <img src={applicant.profilePicture} alt={fullName} style={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover', border: '2px solid #000' }} />
+                      <img src={applicant.profilePicture} alt={fullName} style={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--ink)' }} />
                     ) : (
-                      <div style={{ width: 44, height: 44, borderRadius: '50%', background: colors.primary, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, fontSize: 16, flexShrink: 0 }}>
+                      <div style={{ width: 44, height: 44, borderRadius: '50%', background: colors.primary, color: 'var(--paper)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, fontSize: 16, flexShrink: 0 }}>
                         {(applicant.firstName?.[0] || '?').toUpperCase()}{(applicant.lastName?.[0] || '').toUpperCase()}
                       </div>
                     )}
@@ -232,7 +253,7 @@ const AdminScreen: React.FC = () => {
                           aria-label={`Approve ${fullName}`}
                           disabled={busy}
                           onClick={() => handleReview(request, 'approve')}
-                          style={{ width: 40, height: 40, borderRadius: '50%', border: 'none', background: busy ? colors.gray.border : colors.green, color: '#fff', cursor: busy ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.6 : 1 }}
+                          style={{ width: 40, height: 40, borderRadius: '50%', border: 'none', background: busy ? colors.gray.border : colors.green, color: 'var(--on-accent)', cursor: busy ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.6 : 1 }}
                         >
                           <Check size={20} />
                         </button>
@@ -240,7 +261,7 @@ const AdminScreen: React.FC = () => {
                           aria-label={`Reject ${fullName}`}
                           disabled={busy}
                           onClick={() => handleReview(request, 'reject')}
-                          style={{ width: 40, height: 40, borderRadius: '50%', border: 'none', background: busy ? colors.gray.border : colors.red, color: '#fff', cursor: busy ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.6 : 1 }}
+                          style={{ width: 40, height: 40, borderRadius: '50%', border: 'none', background: busy ? colors.gray.border : colors.red, color: 'var(--on-accent)', cursor: busy ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.6 : 1 }}
                         >
                           <X size={20} />
                         </button>
@@ -285,6 +306,7 @@ const AdminScreen: React.FC = () => {
             })}
           </div>
         )}
+        </>}
       </div>
     </div>
   );
