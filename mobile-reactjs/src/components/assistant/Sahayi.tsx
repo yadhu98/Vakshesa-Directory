@@ -10,6 +10,7 @@ import { isNo, isYes } from '../../assistant/understand';
 import { warnIfUnknownScreen } from '../../assistant/routes';
 import { isAssistantOn, onAssistantVisibility } from '../../assistant/visibility';
 import { MicState, micState, micSteps, requestMic } from '../../assistant/micAccess';
+import { platform } from '../../install/installState';
 import { dial, memberNames, phoneFor } from '../../assistant/skills/directory';
 import { fullName } from '../../assistant/text';
 import type { AssistantLanguage, ReplyLanguage, SkillContext, SkillDisplay } from '../../assistant/types';
@@ -77,6 +78,9 @@ const T = {
     micInsecure: 'The microphone only works when the app is opened from its secure (https) link or the home-screen icon. Please open it that way, or type below.',
     micUnsupported: 'No microphone was found, or another app is using it. Please type below instead.',
     micOn: 'The microphone is on. Tap the microphone and speak.',
+    voiceTypingIos: 'The microphone is allowed, but your iPhone’s voice typing (Dictation) is switched off, so I can’t hear you. Open Settings → General → Keyboard and turn on Enable Dictation, then try again. Or type below.',
+    voiceTypingOther: 'The microphone is allowed, but this phone’s voice typing isn’t working, so I can’t hear you. Make sure the Google app is installed and up to date, then try again. Or type below.',
+    couldNotHear: 'Sorry, I could not catch that. Please say it again.',
     typeInstead: 'Type instead',
     sessionEnded: 'Your 30-minute session has ended.',
     newSession: 'Start a new session',
@@ -134,6 +138,9 @@ const T = {
     micInsecure: 'ആപ്പ് സുരക്ഷിത (https) ലിങ്കിലൂടെയോ ഹോം സ്ക്രീൻ ഐക്കണിലൂടെയോ തുറക്കുമ്പോൾ മാത്രമേ മൈക്ക് പ്രവർത്തിക്കൂ. അങ്ങനെ തുറക്കൂ, അല്ലെങ്കിൽ താഴെ ടൈപ്പ് ചെയ്യൂ.',
     micUnsupported: 'മൈക്ക് കണ്ടെത്തിയില്ല, അല്ലെങ്കിൽ മറ്റൊരു ആപ്പ് ഉപയോഗിക്കുന്നു. ദയവായി താഴെ ടൈപ്പ് ചെയ്യൂ.',
     micOn: 'മൈക്ക് ഓണായി. മൈക്ക് അമർത്തി സംസാരിക്കൂ.',
+    voiceTypingIos: 'മൈക്ക് അനുവദിച്ചിട്ടുണ്ട്, പക്ഷേ iPhone-ലെ വോയ്സ് ടൈപ്പിംഗ് (Dictation) ഓഫാണ്, അതിനാൽ കേൾക്കാൻ കഴിയുന്നില്ല. Settings → General → Keyboard തുറന്ന് Enable Dictation ഓണാക്കി വീണ്ടും ശ്രമിക്കൂ. അല്ലെങ്കിൽ താഴെ ടൈപ്പ് ചെയ്യൂ.',
+    voiceTypingOther: 'മൈക്ക് അനുവദിച്ചിട്ടുണ്ട്, പക്ഷേ ഈ ഫോണിലെ വോയ്സ് ടൈപ്പിംഗ് പ്രവർത്തിക്കുന്നില്ല. Google ആപ്പ് ഇൻസ്റ്റാൾ ചെയ്ത് അപ്ഡേറ്റ് ചെയ്തിട്ടുണ്ടെന്ന് ഉറപ്പാക്കി വീണ്ടും ശ്രമിക്കൂ. അല്ലെങ്കിൽ താഴെ ടൈപ്പ് ചെയ്യൂ.',
+    couldNotHear: 'ക്ഷമിക്കണം, കേട്ടത് മനസ്സിലായില്ല. ഒന്നുകൂടി പറയൂ.',
     typeInstead: 'ടൈപ്പ് ചെയ്യാം',
     sessionEnded: '30 മിനിറ്റ് സെഷൻ അവസാനിച്ചു.',
     newSession: 'പുതിയ സെഷൻ തുടങ്ങുക',
@@ -225,6 +232,8 @@ const Sahayi: React.FC = () => {
   const bodyRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const micKnown = useRef<MicState>('prompt');
+  /** Allowed during this visit. Safari cannot report it, so remember it here. */
+  const micGranted = useRef(false);
   const [micBusy, setMicBusy] = useState(false);
   const fabRef = useRef<HTMLButtonElement>(null);
   const pointer = useRef<{ x: number; y: number; left: number; top: number; moved: boolean; id: number } | null>(null);
@@ -271,7 +280,7 @@ const Sahayi: React.FC = () => {
   useEffect(() => {
     if (!open) return;
     let status: any = null;
-    const update = () => { micState().then((state) => { micKnown.current = state; }); };
+    const update = () => { micState().then((state) => { micKnown.current = micGranted.current && state === 'prompt' ? 'granted' : state; }); };
     update();
     (navigator as any).permissions?.query({ name: 'microphone' }).then((s: any) => { status = s; s.onchange = update; }).catch(() => undefined);
     return () => { if (status) status.onchange = null; };
@@ -518,13 +527,41 @@ const Sahayi: React.FC = () => {
     setMessages((list) => [...list.filter((m) => m.role !== 'mic'), { id: messageId++, role: 'mic', state: state === 'granted' ? 'prompt' : state }]);
   };
 
+  /** The permission as far as we know: allowed during this visit counts as allowed. */
+  const currentMicState = async (): Promise<MicState> => {
+    const state = await micState();
+    return micGranted.current && state === 'prompt' ? 'granted' : state;
+  };
+
+  /**
+   * Listening failed: ask for the microphone only when permission is really
+   * missing. When it is allowed, say what actually went wrong instead, so the
+   * member is never sent round the "Allow microphone" card again and again.
+   */
+  const explainListenFailure = async (code: string, via: 'record' | 'voice-typing') => {
+    console.warn(`[sahayi] listening failed (${via}): ${code}`);
+    const state = await currentMicState();
+    if (state === 'denied' || state === 'insecure') { showMicHelp(state); return; }
+    if (state !== 'granted' && code === 'not-allowed') { showMicHelp('prompt'); return; }
+    if (via === 'voice-typing' && /not-allowed|service-not-allowed|network|language-not-supported|audio-capture/.test(code)) {
+      add({ role: 'note', text: platform() === 'ios' ? text.voiceTypingIos : text.voiceTypingOther });
+      return;
+    }
+    add({ role: 'note', text: text.couldNotHear });
+  };
+
   const allowMic = async (id: number) => {
     setMicBusy(true);
     const result = await requestMic();
     setMicBusy(false);
     micKnown.current = result;
     if (result === 'granted') {
-      setMessages((list) => [...list.filter((m) => m.role !== 'mic'), { id: messageId++, role: 'note', text: text.micOn }]);
+      micGranted.current = true;
+      setMessages((list) => list.filter((m) => m.role !== 'mic'));
+      // Start listening straight away. iPhones only start recording from a tap on
+      // the microphone itself, so there the member taps it once more.
+      if (platform() === 'ios') add({ role: 'note', text: text.micOn });
+      else startListening();
       return;
     }
     setMessages((list) => list.map((m) => (m.id === id && m.role === 'mic' ? { ...m, state: result } : m)));
@@ -562,8 +599,7 @@ const Sahayi: React.FC = () => {
         send(heard, res.data.language);
       } catch (error: any) {
         setListening(false);
-        if (/not-allowed/.test(String(error?.message))) showMicHelp(await micState());
-        else add({ role: 'note', text: language === 'ml' ? 'ക്ഷമിക്കണം, കേട്ടത് മനസ്സിലായില്ല. ഒന്നുകൂടി പറയൂ.' : 'Sorry, I could not catch that. Please say it again.' });
+        await explainListenFailure(String(error?.message || 'error'), 'record');
       } finally {
         setTranscribing(false);
         setLevel(0);
@@ -594,8 +630,7 @@ const Sahayi: React.FC = () => {
     } catch (error: any) {
       setListening(false);
       setInterim('');
-      if (/not-allowed|service-not-allowed/.test(String(error?.message))) showMicHelp(await micState());
-      else add({ role: 'note', text: text.noMic });
+      await explainListenFailure(String(error?.message || 'error'), 'voice-typing');
     }
   };
 
