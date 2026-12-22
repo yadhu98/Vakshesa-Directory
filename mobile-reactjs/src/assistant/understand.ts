@@ -1,6 +1,6 @@
 import {
   ALL, ASSISTANT, BACK, CALL, COUNT, DARK, EXACT_QUESTION, FILLER, KOVILAKAMS, FIND, HELP, INFO, InfoField, KIN, LANG_VERB, LATEST, LIGHT, LIKE, MY, NO, NOTIFICATIONS, OPEN, PLAY, QUESTION, READ,
-  READ_SCREEN, RELATIVES, SCREEN_WORDS, SIGN_OUT, SPEAK_AUTO, SPEAK_EN, SPEAK_ML, THEME, TURN_OFF, VIDEO, WHEN, YES, bestMatch, has, phon, prepare, wordIsStrictly,
+  READ_SCREEN, RELATIVES, HOME_SCREEN, SCREEN_WORDS, SIGN_OUT, SPEAK_AUTO, SPEAK_EN, SPEAK_ML, THEME, TURN_OFF, VIDEO, WHEN, YES, bestMatch, has, phon, prepare, wordIsStrictly,
 } from './lexicon';
 
 /**
@@ -29,6 +29,7 @@ export type Intent =
   | { type: 'find'; name: string }
   | { type: 'member_info'; name: string; field: InfoField }
   | { type: 'assistant_off' }
+  | { type: 'add_to_home_screen' }
   | { type: 'unknown' };
 
 /** Words of the request, with punctuation removed. */
@@ -104,6 +105,7 @@ export const understand = (text: string, isAdmin = false): Intent => {
     return { type: 'language', language: has(p, SPEAK_ML) ? 'ml' : 'en' };
   }
   if (has(p, ASSISTANT) && has(p, TURN_OFF) && words.length <= 6) return { type: 'assistant_off' };
+  if (has(p, HOME_SCREEN)) return { type: 'add_to_home_screen' };
   if (has(p, SIGN_OUT)) return { type: 'sign_out' };
   if (has(p, DARK) && (has(p, THEME) || words.length <= 3)) return { type: 'theme', mode: 'dark' };
   if (has(p, LIGHT) && (has(p, THEME) || words.length <= 2)) return { type: 'theme', mode: 'light' };

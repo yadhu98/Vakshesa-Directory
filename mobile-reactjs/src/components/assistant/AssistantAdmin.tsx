@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Search, X } from 'feather-icons-react';
-import { AssistantMember, AssistantPlan, AssistantSettings, AssistantStatus, assistantService } from '../../services/api';
+import { useSearchParams } from 'react-router-dom';
+import { AssistantAdminAi, AssistantMember, AssistantPlan, AssistantSettings, assistantService } from '../../services/api';
 import Modal from '../Modal';
+import GeminiKeyDialog from './GeminiKeyDialog';
 import '../SthaniManager.css';
 import './AssistantAdmin.css';
 
@@ -30,7 +32,10 @@ const Switch: React.FC<{ checked: boolean; onChange: (value: boolean) => void; l
 const AssistantAdmin: React.FC = () => {
   const [settings, setSettings] = useState<AssistantSettings | null>(null);
   const [draft, setDraft] = useState<AssistantSettings | null>(null);
-  const [ai, setAi] = useState<AssistantStatus['ai'] | null>(null);
+  const [ai, setAi] = useState<AssistantAdminAi | null>(null);
+  const [keyOpen, setKeyOpen] = useState(false);
+  const [confirmKeyRemove, setConfirmKeyRemove] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
   const [members, setMembers] = useState<AssistantMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -58,6 +63,26 @@ const AssistantAdmin: React.FC = () => {
 
   useEffect(() => { load(); }, [load]);
 
+  // Sahayi's "connect Gemini" opens this tab with ?gemini=connect.
+  useEffect(() => {
+    if (searchParams.get('gemini') !== 'connect') return;
+    setKeyOpen(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete('gemini');
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
+
+  const removeKey = async () => {
+    setConfirmKeyRemove(false);
+    setError('');
+    try {
+      const res = await assistantService.removeGeminiKey();
+      setAi(res.data.ai);
+    } catch (err: any) {
+      setError(err?.response?.data?.message || 'Could not remove the key');
+    }
+  };
+
   useEffect(() => {
     const onChanged = () => load();
     window.addEventListener('sahayi:plans-changed', onChanged);
@@ -76,6 +101,9 @@ const AssistantAdmin: React.FC = () => {
       setDraft(res.data.settings);
       setSavedNote('Saved');
       window.setTimeout(() => setSavedNote(''), 2000);
+      // Turning the assistant on: ask for the Gemini key (keep the current one, paste a
+      // new one, or carry on offline when there is none).
+      if (patch.enabled === true) setKeyOpen(true);
     } catch (err: any) {
       setError(err?.response?.data?.message || 'Could not save');
       setDraft(settings);
@@ -144,9 +172,15 @@ const AssistantAdmin: React.FC = () => {
 
       <div className={`aa-ai${ai?.available ? ' is-on' : ''}`} role="status">
         <span className="aa-ai__dot" aria-hidden="true" />
-        {ai?.available
-          ? <span>AI connected · {ai.model}</span>
-          : <span>AI not set up — the assistant runs in offline mode (simple commands only). Add the free <code>GEMINI_API_KEY</code> to the backend to turn on full understanding, mixed Malayalam–English listening, and the Malayalam voice for phones without one.</span>}
+        <div className="aa-ai__body">
+          {ai?.available
+            ? <span>AI connected · {ai.model} · key …{ai.keyHint} ({ai.keySource === 'app' ? 'saved in the app' : 'from the server settings'})</span>
+            : <span>AI not set up. The assistant runs in offline mode (simple commands only). Add a free Gemini key for full understanding, mixed Malayalam–English listening, and the Malayalam voice on phones without one.</span>}
+          <div className="aa-ai__actions">
+            <button type="button" className="vk-btn vk-btn--sm" onClick={() => setKeyOpen(true)}>{ai?.available ? 'Change key' : 'Add Gemini key'}</button>
+            {ai?.keySource === 'app' && <button type="button" className="vk-btn vk-btn--sm vk-btn--ghost" onClick={() => setConfirmKeyRemove(true)}>Remove key</button>}
+          </div>
+        </div>
       </div>
 
       <section className="aa-card" aria-label="Assistant settings">
@@ -212,6 +246,17 @@ const AssistantAdmin: React.FC = () => {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
           <button type="button" className="vk-btn vk-btn--ghost" onClick={() => setConfirmRemove(null)}>Cancel</button>
           <button type="button" className="vk-btn" onClick={() => { if (confirmRemove) setPlan(confirmRemove, 'none'); setConfirmRemove(null); }}>Remove</button>
+        </div>
+      </Modal>
+
+      <GeminiKeyDialog open={keyOpen} current={ai} onClose={() => setKeyOpen(false)} onSaved={(next) => { setAi(next); setKeyOpen(false); }} />
+
+      <Modal open={confirmKeyRemove} onClose={() => setConfirmKeyRemove(false)} label="Remove Gemini key?" className="aa-confirm">
+        <h3 className="vk-display" style={{ margin: '0 0 8px', fontSize: 24 }}>Remove Gemini key?</h3>
+        <p style={{ margin: '0 0 18px', color: 'var(--muted)' }}>Sahayi will use the server's GEMINI_API_KEY if one is set, or offline mode (simple commands only).</p>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          <button type="button" className="vk-btn vk-btn--ghost" onClick={() => setConfirmKeyRemove(false)}>Cancel</button>
+          <button type="button" className="vk-btn" onClick={removeKey}>Remove</button>
         </div>
       </Modal>
     </div>

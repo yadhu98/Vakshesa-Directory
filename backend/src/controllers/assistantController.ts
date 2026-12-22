@@ -11,6 +11,7 @@ import {
   isAdminUser,
   nextExpiry,
   recordSession,
+  saveGeminiKey,
   saveSettings,
   trialSessionsThisWeek,
 } from '../services/assistantAccess';
@@ -20,10 +21,13 @@ import {
   ToolDeclaration,
   currentModel,
   generate,
+  geminiKeyHint,
+  geminiKeySource,
   isGeminiConfigured,
   synthesizeSpeech,
   toolResultsContent,
   transcribeAudio,
+  verifyKey,
 } from '../services/ai/gemini';
 
 /**
@@ -132,6 +136,8 @@ const sanitizeResult = (value: unknown) => {
 };
 
 const aiInfo = () => ({ available: isGeminiConfigured(), provider: isGeminiConfigured() ? 'gemini' : 'none', model: isGeminiConfigured() ? currentModel() : null });
+/** For admins: where the key comes from and its last 4 characters. The key itself is never sent. */
+const adminAiInfo = () => ({ ...aiInfo(), keySource: geminiKeySource(), keyHint: geminiKeyHint() });
 
 const loadUser = async (req: AuthRequest) => db.findById('users', String(req.user!.id));
 
@@ -334,6 +340,31 @@ export const endSession = async (req: AuthRequest, res: Response) => {
 };
 
 /** POST /api/assistant/tts — spoken audio (WAV) for devices with no voice for the language. */
+/**
+ * Spoken replies, kept so the same sentence (greetings, confirmations, help) is not
+ * made twice: it plays at once and saves the free Gemini quota. Oldest out first.
+ */
+const SPEECH_CACHE_MAX_BYTES = 40 * 1024 * 1024;
+const speechCache = new Map<string, Buffer>();
+let speechCacheBytes = 0;
+const speechKey = (text: string) => crypto.createHash('sha256')
+  .update(`${process.env.GEMINI_TTS_MODEL || ''}|${process.env.GEMINI_TTS_VOICE || ''}|${text}`).digest('hex');
+const rememberSpeech = (key: string, audio: Buffer) => {
+  if (audio.length > SPEECH_CACHE_MAX_BYTES / 4) return;
+  speechCache.set(key, audio);
+  speechCacheBytes += audio.length;
+  for (const [oldKey, oldAudio] of speechCache) {
+    if (speechCacheBytes <= SPEECH_CACHE_MAX_BYTES) break;
+    speechCache.delete(oldKey);
+    speechCacheBytes -= oldAudio.length;
+  }
+};
+const recallSpeech = (key: string) => {
+  const audio = speechCache.get(key);
+  if (audio) { speechCache.delete(key); speechCache.set(key, audio); } // most recently used
+  return audio;
+};
+
 export const tts = async (req: AuthRequest, res: Response) => {
   const session = sessions.get(String(req.body?.sessionId || ''));
   if (!session || session.userId !== String(req.user!.id) || session.expiresAt < Date.now()) {
@@ -343,7 +374,12 @@ export const tts = async (req: AuthRequest, res: Response) => {
   if (!text) return res.status(400).json({ message: 'Nothing to read' });
   if (!isGeminiConfigured()) return res.status(503).json({ code: 'AI_UNAVAILABLE', message: 'Speech is not set up yet' });
   try {
-    const audio = await synthesizeSpeech(text);
+    const key = speechKey(text);
+    let audio = recallSpeech(key);
+    if (!audio) {
+      audio = await synthesizeSpeech(text);
+      rememberSpeech(key, audio);
+    }
     res.setHeader('Content-Type', 'audio/wav');
     res.setHeader('Cache-Control', 'no-store');
     res.send(audio);
@@ -378,7 +414,35 @@ export const adminOverview = async (_req: AuthRequest, res: Response) => {
     };
   }));
   members.sort((a, b) => a.name.localeCompare(b.name));
-  res.json({ settings, ai: aiInfo(), members });
+  res.json({ settings, ai: adminAiInfo(), members });
+};
+
+/**
+ * PUT /api/assistant/admin/gemini-key — body: { key }
+ * Checks the key with Google, then saves it encrypted. It takes priority over
+ * GEMINI_API_KEY in the server's environment.
+ */
+export const adminSaveGeminiKey = async (req: AuthRequest, res: Response) => {
+  const key = String(req.body?.key ?? '').trim();
+  if (!key) return res.status(400).json({ message: 'Paste your Gemini API key' });
+  if (key.length < 20 || key.length > 200 || /\s/.test(key)) return res.status(400).json({ message: 'This does not look like a Gemini API key' });
+  const check = await verifyKey(key);
+  if (!check.ok) {
+    return res.status(check.reason === 'invalid' ? 400 : 502).json({
+      code: check.reason === 'invalid' ? 'KEY_INVALID' : 'KEY_UNVERIFIED',
+      message: check.reason === 'invalid'
+        ? 'Google did not accept this key. Check that you copied all of it.'
+        : `Could not check the key with Google right now (${check.message}). Please try again.`,
+    });
+  }
+  await saveGeminiKey(key, String(req.user!.id));
+  res.json({ ai: adminAiInfo() });
+};
+
+/** DELETE /api/assistant/admin/gemini-key — removes the key saved in the app. */
+export const adminRemoveGeminiKey = async (req: AuthRequest, res: Response) => {
+  await saveGeminiKey(null, String(req.user!.id));
+  res.json({ ai: adminAiInfo() });
 };
 
 /** PUT /api/assistant/admin/settings */

@@ -69,10 +69,7 @@ const ImageCropper: React.FC<ImageCropperProps> = ({ imageSrc, onCropComplete, o
   return (
     <div className="vk-fade-in" style={{
       position: 'fixed',
-      top: 0,
-      left: 0,
-      width: '100vw',
-      height: '100vh',
+      inset: 0,
       background: 'rgba(0,0,0,0.9)',
       zIndex: 2000,
       display: 'flex',

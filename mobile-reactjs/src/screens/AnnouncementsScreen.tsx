@@ -106,7 +106,7 @@ const AnnouncementsScreen: React.FC = () => {
     }
   }, [location.key, location.pathname, location.state, navigate, openCreate]);
 
-  return <div style={{ minHeight: '100vh', background: 'var(--canvas)', paddingBottom: 76 }}>
+  return <div style={{ minHeight: '100dvh', background: 'var(--canvas)', paddingBottom: 76 }}>
     <AppHeader title="Announcements" />
     <main style={{ maxWidth: 650, margin: '0 auto', padding: 16 }}>
       {admin && !editing && <button style={{ ...button, width: '100%', background: 'var(--ink)', color: 'var(--paper)', marginBottom: 16 }} onClick={openCreate}><Plus size={17} style={{ verticalAlign: 'middle', marginRight: 6 }} />Create Announcement</button>}

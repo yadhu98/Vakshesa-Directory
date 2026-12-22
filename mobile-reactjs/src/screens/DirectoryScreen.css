@@ -27,11 +27,16 @@
 
 .dir-list {
   display: grid;
+  /* One column exactly as wide as the screen. Without minmax(0, …) a long name or
+     email stretches the column, and every card, past the screen edge. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   margin: 0;
   padding: 0 0 calc(var(--footer-h) + 12px);
   list-style: none;
 }
+
+.dir-member { min-width: 0; }
 
 .dir-member__button {
   display: flex;

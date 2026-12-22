@@ -144,7 +144,7 @@ const AdminScreen: React.FC = () => {
   };
 
   return (
-    <div style={{ background: 'var(--canvas)', minHeight: '100vh', paddingBottom: 70 }}>
+    <div style={{ background: 'var(--canvas)', minHeight: '100dvh', paddingBottom: 70 }}>
       <AppHeader title="Admin" />
       <div style={{ padding: 16, maxWidth: 480, margin: '0 auto' }}>
         <div className="admin-tabs" role="tablist" aria-label="Admin sections">

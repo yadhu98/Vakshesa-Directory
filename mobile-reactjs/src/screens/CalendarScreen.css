@@ -1,5 +1,6 @@
 .calendar-screen {
   min-height: 100vh;
+  min-height: 100dvh;
   padding-bottom: 76px;
   background: var(--canvas);
 }

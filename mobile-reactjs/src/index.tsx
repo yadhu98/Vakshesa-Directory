@@ -1,5 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+// First, so the browser's early "install app" event is not missed.
+import './install/installState';
 import './theme/theme.css';
 import './index.css';
 import App from './App';

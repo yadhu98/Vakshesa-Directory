@@ -130,12 +130,33 @@ const cases: Array<[string, Partial<ReturnType<typeof understand>>]> = [
   ['notifications', { type: 'notifications' }],
   ['എനിക്ക് എന്തെങ്കിലും മെസ്സേജ് ഉണ്ടോ', { type: 'notifications' }],
   ['help', { type: 'help' }],
+  ['add to home screen', { type: 'add_to_home_screen' }],
+  ['ഹോം സ്ക്രീനിൽ ചേർക്കൂ', { type: 'add_to_home_screen' }],
+  ['app home screenil add cheyyu', { type: 'add_to_home_screen' }],
+  ['shortcut undakku', { type: 'add_to_home_screen' }],
+  ['ആപ്പ് ഇൻസ്റ്റാൾ ചെയ്യൂ', { type: 'add_to_home_screen' }],
+  ['install the app', { type: 'add_to_home_screen' }],
+  ['home page', { type: 'open', screen: 'home' }],
   ['എന്തൊക്കെ ചെയ്യാൻ പറ്റും', { type: 'help' }],
 ];
 
 describe('understand', () => {
   it.each(cases)('%s', (text, expected) => {
     expect(understand(text)).toMatchObject(expected);
+  });
+});
+
+describe('admin screens', () => {
+  it.each([
+    ['open gemini key settings', 'admin_assistant'],
+    ['gemini key', 'admin_assistant'],
+    ['ജെമിനി കീ തുറക്കൂ', 'admin_assistant'],
+    ['gemini key onnu kaanikku', 'admin_assistant'],
+    ['api key settings open cheyyu', 'admin_assistant'],
+    ['എപിഐ കീ കാണിക്കൂ', 'admin_assistant'],
+  ])('%s', (text, screen) => expect(understand(text, true)).toMatchObject({ type: 'open', screen }));
+  it('keeps admin screens from members', () => {
+    expect(understand('gemini key', false)).not.toMatchObject({ type: 'open', screen: 'admin_assistant' });
   });
 });
 

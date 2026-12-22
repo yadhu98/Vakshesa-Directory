@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { authMiddleware, adminMiddleware } from '../middleware/auth';
 import {
   adminOverview,
+  adminRemoveGeminiKey,
+  adminSaveGeminiKey,
   adminSaveSettings,
   adminSetPlan,
   chat,
@@ -28,5 +30,7 @@ router.post('/transcribe', transcribe);
 router.get('/admin', adminMiddleware, adminOverview);
 router.put('/admin/settings', adminMiddleware, adminSaveSettings);
 router.put('/admin/members/:id', adminMiddleware, adminSetPlan);
+router.put('/admin/gemini-key', adminMiddleware, adminSaveGeminiKey);
+router.delete('/admin/gemini-key', adminMiddleware, adminRemoveGeminiKey);
 
 export default router;

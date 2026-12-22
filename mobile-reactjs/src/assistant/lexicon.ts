@@ -103,7 +103,7 @@ export const SCREEN_WORDS: ScreenWords[] = [
   { key: 'change_password', words: keys(['password', 'പാസ്‌വേഡ്', 'പാസ്വേഡ്', 'പാസ്സ്‌വേഡ്', 'pass word']) },
   { key: 'home', words: keys(['home', 'ഹോം', 'home page', 'main page', 'മെയിൻ പേജ്', 'first page', 'ആദ്യ പേജ്', 'start page', 'sthani', 'sthanis', 'സ്ഥാനി', 'സ്ഥാനികൾ', 'kovilakam', 'kovilakams', 'കോവിലകം', 'കോവിലകങ്ങൾ', 'landing']) },
   { key: 'admin', words: keys(['admin', 'അഡ്മിൻ', 'അഡ്മിന്', 'requests', 'request', 'റിക്വസ്റ്റ്', 'റിക്വസ്റ്റുകൾ', 'join request', 'apeksha', 'അപേക്ഷ', 'അപേക്ഷകൾ', 'approval', 'approvals', 'അപ്രൂവൽ', 'pending']) },
-  { key: 'admin_assistant', words: keys(['subscription', 'subscriptions', 'സബ്സ്ക്രിപ്ഷൻ', 'plans', 'plan', 'പ്ലാൻ', 'assistant settings', 'sahayi settings', 'payment', 'പേയ്മെന്റ്']) },
+  { key: 'admin_assistant', words: keys(['subscription', 'subscriptions', 'സബ്സ്ക്രിപ്ഷൻ', 'plans', 'plan', 'പ്ലാൻ', 'assistant settings', 'sahayi settings', 'payment', 'പേയ്മെന്റ്', 'gemini', 'ജെമിനി', 'ജമിനി', 'gemini key', 'ജെമിനി കീ', 'api key', 'എപിഐ കീ', 'എ പി ഐ കീ', 'ai key', 'എഐ കീ', 'ai settings', 'എഐ സെറ്റിംഗ്സ്', 'api key settings', 'gemini settings', 'gemini key settings', 'ജെമിനി സെറ്റിംഗ്സ്']) },
 ];
 
 /** "All", "every" — read everything, not just the latest few. */
@@ -152,6 +152,8 @@ export const RELATIVES = keys(['relatives', 'relative', 'relations', 'relation',
 export const MY = keys(['my', 'mine', 'ente', 'എന്റെ', 'enik', 'എനിക്ക്', 'nammude', 'നമ്മുടെ', 'njangalude']);
 
 /** The assistant itself, and turning it off: "സഹായി ഓഫ് ചെയ്യൂ", "turn off the assistant". */
+/** Add the app to the phone's home screen (install it). */
+export const HOME_SCREEN = keys(['home screen', 'homescreen', 'ഹോം സ്ക്രീൻ', 'ഹോം സ്ക്രീനിൽ', 'ഹോം സ്ക്രീനില്', 'home screenil', 'shortcut', 'short cut', 'ഷോർട്ട്കട്ട്', 'ഷോർട്ട് കട്ട്', 'install app', 'install the app', 'app install', 'ആപ്പ് ഇൻസ്റ്റാൾ', 'ഇൻസ്റ്റാൾ ചെയ്യ്', 'ഇൻസ്റ്റാൾ', 'add to home', 'app icon', 'ആപ്പ് ഐക്കൺ']);
 export const ASSISTANT = keys(['sahayi', 'സഹായി', 'സഹായിയെ', 'assistant', 'അസിസ്റ്റന്റ്', 'ai', 'എഐ', 'എ ഐ', 'floating button', 'mic button']);
 export const TURN_OFF = keys(['off', 'ഓഫ്', 'ഓഫാക്ക്', 'ഓഫാക്കൂ', 'offaakku', 'offakk', 'turn off', 'switch off', 'hide', 'ഹൈഡ്', 'disable', 'remove', 'venda', 'വേണ്ട', 'maattu', 'മാറ്റൂ', 'mattu', 'ഒഴിവാക്ക്', 'ozhivakk']);
 

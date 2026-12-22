@@ -331,6 +331,7 @@ html.theme-transition *::after {
 /* Page scaffolding used by signed-in screens */
 .vk-page {
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--canvas);
   padding-bottom: calc(var(--footer-h) + 16px);
 }
@@ -493,3 +494,42 @@ a[role='button']:active,
   to { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) { .vk-privacy__icon { animation: none; } }
+
+/* ---------- Fit every phone and tablet ----------
+   Padding and borders count inside an element's width, so `width: 100%` never
+   pokes past the screen edge. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Stop iPhones enlarging text when turned sideways (it reflows the page). */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Long web links and words wrap instead of widening the page. */
+body {
+  overflow-wrap: break-word;
+}
+
+/* Single-column lists and cards: the column is exactly as wide as the screen.
+   Without minmax(0, …) one long name, email or title stretches it, and every
+   card with it, past the screen edge. */
+.sm-list,
+.aa-list,
+.aa-member__who,
+.aa-ai__body,
+.aa-switch__text,
+.fd-column,
+.vk-facts,
+.ev-card__meta,
+.calendar-event-card,
+.lp-modal__card,
+.sahayi-links,
+.sahayi-contacts__who,
+.vk-install__actions {
+  grid-template-columns: minmax(0, 1fr);
+}
