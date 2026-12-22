@@ -25,7 +25,7 @@ export const SCREENS: ScreenEntry[] = [
   { key: 'admin', path: '/admin', title: 'Admin', titleMl: 'അഡ്മിൻ', description: 'Join requests, sthanis, kovilakams and assistant plans', keywords: ['admin', 'requests', 'join requests', 'approvals', 'അഡ്മിൻ', 'അപേക്ഷ'], adminOnly: true },
   { key: 'admin_sthanis', path: '/admin?tab=sthanis', title: 'Admin · Sthanis', titleMl: 'സ്ഥാനികൾ (അഡ്മിൻ)', description: 'Add, edit or reorder sthanis', keywords: ['manage sthanis', 'add sthani'], adminOnly: true },
   { key: 'admin_kovilakams', path: '/admin?tab=kovilakams', title: 'Admin · Kovilakams', titleMl: 'കോവിലകങ്ങൾ (അഡ്മിൻ)', description: 'Kovilakam photos', keywords: ['kovilakam photos'], adminOnly: true },
-  { key: 'admin_assistant', path: '/admin?tab=assistant', title: 'Admin · Assistant', titleMl: 'അസിസ്റ്റന്റ് (അഡ്മിൻ)', description: 'Assistant plans and settings', keywords: ['assistant plans', 'subscriptions'], adminOnly: true },
+  { key: 'admin_assistant', path: '/admin?tab=assistant', title: 'Admin · Assistant', titleMl: 'സഹായി സെറ്റിംഗ്സ് (അഡ്മിൻ)', description: 'Assistant plans and settings, and the Gemini API key', keywords: ['assistant plans', 'subscriptions', 'gemini key', 'api key', 'ജെമിനി കീ'], adminOnly: true },
 ];
 
 /** Pages that need no entry: sign-in pages and per-member pages. */

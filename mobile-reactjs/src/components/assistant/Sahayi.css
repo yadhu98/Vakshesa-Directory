@@ -651,3 +651,72 @@
   .sahayi-fab, .sahayi-fab__ring, .sahayi-panel, .sahayi-msg, .sahayi-mic__waves, .sahayi-dots i { animation: none !important; }
   .sahayi-fab { transition: none; }
 }
+
+/* "Allow microphone" card: large and plain, for older members. */
+.sahayi-micperm {
+  align-self: stretch;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 18px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  background: var(--paper);
+  box-shadow: var(--shadow-sm);
+  text-align: center;
+  animation: sahayi-in 0.3s var(--ease) both;
+}
+
+.sahayi-micperm__icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.sahayi-micperm__title { color: var(--ink); font-size: 18px; }
+.sahayi-micperm p { margin: 0; color: var(--gray-700); font-size: 16px; line-height: 1.5; }
+
+.sahayi-micperm__steps {
+  justify-self: stretch;
+  margin: 0;
+  padding: 12px 14px 12px 34px;
+  border-radius: 12px;
+  background: var(--subtle);
+  text-align: left;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.sahayi-micperm__allow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sahayi-micperm__allow:disabled { opacity: 0.6; cursor: wait; }
+
+.sahayi-micperm__type {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 15px;
+  text-decoration: underline;
+  cursor: pointer;
+}

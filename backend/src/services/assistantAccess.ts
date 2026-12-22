@@ -1,4 +1,6 @@
 import { db } from '../config/storage';
+import { setAppKey } from './ai/gemini';
+import { open, seal } from '../utils/secretBox';
 
 /**
  * Who may use the AI assistant, and the weekly free trial.
@@ -36,6 +38,8 @@ const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
 
 export const getSettings = async (): Promise<AssistantSettingsValue> => {
   const doc = await db.findOne(SETTINGS, { key: 'global' });
+  // Keeps every server instance on the key admins last saved in the app.
+  setAppKey(open(doc?.geminiKey) || '');
   return {
     enabled: doc?.enabled ?? DEFAULT_SETTINGS.enabled,
     freeForAll: doc?.freeForAll ?? DEFAULT_SETTINGS.freeForAll,
@@ -65,6 +69,18 @@ export const saveSettings = async (patch: Partial<AssistantSettingsValue>, admin
   if (existing) await db.update(SETTINGS, String(existing._id), { ...next, updatedBy: adminId });
   else await db.create(SETTINGS, { key: 'global', ...next, updatedBy: adminId });
   return next;
+};
+
+/**
+ * Saves the Gemini key an admin entered in the app (encrypted), or removes it with
+ * null so GEMINI_API_KEY from the server's environment is used again.
+ */
+export const saveGeminiKey = async (key: string | null, adminId: string): Promise<void> => {
+  const fields = { geminiKey: key ? seal(key) : null, geminiKeyUpdatedBy: adminId, geminiKeyUpdatedAt: new Date() };
+  const existing = await db.findOne(SETTINGS, { key: 'global' });
+  if (existing) await db.update(SETTINGS, String(existing._id), fields);
+  else await db.create(SETTINGS, { key: 'global', ...DEFAULT_SETTINGS, ...fields, updatedBy: adminId });
+  setAppKey(key || '');
 };
 
 /** Start of the current trial week: Monday 00:00 in India, as a UTC Date. */

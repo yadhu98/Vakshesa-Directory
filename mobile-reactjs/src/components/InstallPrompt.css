@@ -1,0 +1,58 @@
+.vk-install {
+  width: min(400px, calc(100vw - 32px));
+  padding: 24px 20px 12px;
+  text-align: center;
+}
+
+.vk-install__icon {
+  display: block;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 12px;
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.vk-install__title {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: clamp(20px, 5.6vw, 24px);
+  line-height: 1.2;
+}
+
+.vk-install__ml { margin: 4px 0 10px; color: var(--muted); font-size: 14px; }
+.vk-install__text { margin: 0 0 16px; color: var(--muted); font-size: 14.5px; line-height: 1.5; }
+
+.vk-install__steps {
+  margin: 0 0 16px;
+  padding: 12px 14px 12px 32px;
+  border-radius: 12px;
+  background: var(--subtle);
+  text-align: left;
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+
+.vk-install__glyph { vertical-align: -3px; }
+
+.vk-install__actions { display: grid; gap: 10px; }
+.vk-install__actions .vk-btn { width: 100%; }
+
+.vk-install__check {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px; /* easy to tap */
+  margin-top: 6px;
+  color: var(--gray-700);
+  font-size: 14.5px;
+  cursor: pointer;
+}
+
+.vk-install__check input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--ink);
+}

@@ -72,4 +72,34 @@ registerSkills('admin', [
       return { data: { member: ranked[0].m.name, plan: saved.data.member.plan, expires: saved.data.member.expiresAt } };
     },
   },
+  {
+    name: 'assistant_ai_status',
+    description: 'Admins: whether the assistant is connected to Google Gemini, which model it uses, and where the API key comes from (saved in the app or the server settings) with its last 4 characters.',
+    adminOnly: true,
+    run: async () => {
+      const { ai } = (await assistantService.adminOverview()).data;
+      return { data: { connected: ai.available, model: ai.model, key_source: ai.keySource, key_ends_with: ai.keyHint } };
+    },
+  },
+  {
+    name: 'connect_gemini_key',
+    description: "Admins: add or change the Gemini API key. Opens the box where the admin pastes the key themselves. Never ask the admin to say or type the key to you, and never repeat a key you are given.",
+    adminOnly: true,
+    run: async (_args, ctx) => {
+      ctx.navigate('/admin?tab=assistant&gemini=connect');
+      return { data: { opened: 'Gemini key box', next_step: 'The admin pastes the key from Google AI Studio and taps Save key.' } };
+    },
+  },
+  {
+    name: 'remove_gemini_key',
+    description: "Admins: remove the Gemini API key saved in the app. The assistant then uses the server's key if one is set, or offline mode.",
+    adminOnly: true,
+    confirm: (_args, ctx) => (ctx.language === 'ml'
+      ? 'ആപ്പിൽ സേവ് ചെയ്ത ജെമിനി കീ മാറ്റട്ടെ? അതിനുശേഷം സഹായി ലളിതമായ കാര്യങ്ങൾ മാത്രം ചെയ്യും, സെർവറിൽ വേറെ കീ ഇല്ലെങ്കിൽ.'
+      : 'Remove the Gemini key saved in the app? Unless the server has its own key, Sahayi will then handle simple commands only.'),
+    run: async () => {
+      const { ai } = (await assistantService.removeGeminiKey()).data;
+      return { data: { removed: true, still_connected: ai.available, key_source: ai.keySource } };
+    },
+  },
 ]);

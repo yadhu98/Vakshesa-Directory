@@ -324,6 +324,16 @@ export interface AssistantStatus {
   isAdmin: boolean;
 }
 
+/** What admins see about the AI: where the key comes from and its last 4 characters. */
+export interface AssistantAdminAi {
+  available: boolean;
+  provider: string;
+  model: string | null;
+  /** app: saved by an admin in the app; env: GEMINI_API_KEY on the server; none: not set. */
+  keySource: 'app' | 'env' | 'none';
+  keyHint: string | null;
+}
+
 export interface AssistantToolCall { id: string; name: string; args: Record<string, any> }
 
 export interface AssistantSettings {
@@ -363,7 +373,10 @@ export const assistantService = {
   transcribe: (sessionId: string, audio: string, mimeType: string, names: string[] = []) =>
     axiosInstance.post<{ text: string; language: 'en' | 'ml' }>('/assistant/transcribe', { sessionId, audio, mimeType, names }, { timeout: 60000 }),
   tts: (sessionId: string, text: string) => axiosInstance.post<Blob>('/assistant/tts', { sessionId, text }, { responseType: 'blob', timeout: 60000 }),
-  adminOverview: () => axiosInstance.get<{ settings: AssistantSettings; ai: AssistantStatus['ai']; members: AssistantMember[] }>('/assistant/admin'),
+  adminOverview: () => axiosInstance.get<{ settings: AssistantSettings; ai: AssistantAdminAi; members: AssistantMember[] }>('/assistant/admin'),
+  /** Google is asked to check the key first, which can take a few seconds. */
+  saveGeminiKey: (key: string) => axiosInstance.put<{ ai: AssistantAdminAi }>('/assistant/admin/gemini-key', { key }, { timeout: 30000 }),
+  removeGeminiKey: () => axiosInstance.delete<{ ai: AssistantAdminAi }>('/assistant/admin/gemini-key'),
   saveSettings: (settings: Partial<AssistantSettings>) => axiosInstance.put<{ settings: AssistantSettings }>('/assistant/admin/settings', settings),
   setPlan: (memberId: string, plan: AssistantPlan) =>
     axiosInstance.put<{ member: { _id: string; plan: AssistantPlan; expiresAt: string | null } }>(`/assistant/admin/members/${encodeURIComponent(memberId)}`, { plan }),

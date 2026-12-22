@@ -1,5 +1,6 @@
 .lp {
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--canvas);
   color: var(--text);
   overflow-x: hidden;

@@ -17,6 +17,7 @@ import FooterNav from './components/FooterNav';
 import TapFeedback from './components/TapFeedback';
 import FeedScreen from './screens/FeedScreen';
 import Sahayi from './components/assistant/Sahayi';
+import InstallPrompt from './components/InstallPrompt';
 import { isAdminUser } from './services/api';
 
 // Protected Route Component
@@ -116,6 +117,7 @@ const AppRoutes: React.FC = () => {
       </div>
       {showFooter && <FooterNav />}
       <Sahayi />
+      <InstallPrompt />
     </>
   );
 };

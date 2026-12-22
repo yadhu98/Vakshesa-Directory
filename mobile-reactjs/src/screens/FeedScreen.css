@@ -620,7 +620,7 @@
   text-align: center;
 }
 
-.yt.is-fullscreen { aspect-ratio: auto; width: 100vw; height: 100vh; }
+.yt.is-fullscreen { aspect-ratio: auto; width: 100vw; height: 100vh; height: 100dvh; }
 .yt.is-fullscreen .yt__bar { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
 
 @media (hover: hover) {

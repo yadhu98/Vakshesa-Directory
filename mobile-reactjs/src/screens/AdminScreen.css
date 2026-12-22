@@ -17,26 +17,38 @@
 }
 
 .admin-tabs {
-  display: grid;
-  grid-template-columns: repeat(4, auto);
-  justify-content: space-between;
+  /* Four tabs share the width; on the narrowest phones the bar scrolls sideways
+     inside itself rather than widening the page. */
+  display: flex;
   gap: 2px;
   margin-bottom: 20px;
   padding: 4px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--subtle);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.admin-tabs::-webkit-scrollbar { display: none; }
+/* Only the narrowest phones need to scroll the tabs: fade the edge so it shows. */
+@media (max-width: 359px) {
+  .admin-tabs {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
+  }
 }
 
 .admin-tabs__tab {
+  flex: 1 0 auto;
   min-height: 38px;
-  padding: 0 11px;
+  padding: 0 clamp(8px, 2.6vw, 11px);
   border: 0;
   border-radius: 999px;
   background: transparent;
   color: var(--muted);
-  font-size: 13px;
+  font-size: clamp(12.5px, 3.6vw, 13px);
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
 }

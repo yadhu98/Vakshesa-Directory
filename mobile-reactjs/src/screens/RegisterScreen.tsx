@@ -25,7 +25,7 @@ const initialForm = {
 
 const styles: { [key: string]: React.CSSProperties } = {
   container: {
-    minHeight: '100vh',
+    minHeight: '100dvh',
     background: 'var(--ink)',
     display: 'flex',
     justifyContent: 'center',

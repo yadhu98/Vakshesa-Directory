@@ -6,7 +6,7 @@ import FamilyRelationshipsPanel from '../components/FamilyRelationshipsPanel';
 import AppHeader from '../components/AppHeader';
 
 const styles = {
-  container: { background: 'var(--canvas)', minHeight: '100vh' },
+  container: { background: 'var(--canvas)', minHeight: '100dvh' },
   scroll: { maxWidth: 480, margin: '0 auto', padding: 0 },
   loading: { display: 'flex', justifyContent: 'center', alignItems: 'center', height: '60vh' },
   headerCard: {

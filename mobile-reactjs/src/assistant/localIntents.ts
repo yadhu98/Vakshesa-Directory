@@ -245,6 +245,11 @@ export const handleLocally = async (input: string, ctx: SkillContext): Promise<L
       if (result.data?.declined) return say(t(lang, 'Okay, I’ll stay.', 'ശരി, ഞാൻ ഇവിടെത്തന്നെയുണ്ട്.'));
       return say(t(lang, 'Turning off. To bring me back, open My Profile and switch on Sahayi assistant.', 'ഓഫ് ചെയ്യുന്നു. തിരികെ വേണമെങ്കിൽ My Profile തുറന്ന് സഹായി ഓണാക്കൂ.'));
     }
+    case 'add_to_home_screen': {
+      const result: any = await runSkill('add_to_home_screen', {}, local);
+      if (result.data?.already) return say(t(lang, 'You opened the app from its home-screen icon, so it is already there.', 'ഹോം സ്ക്രീനിലെ ഐക്കണിൽ നിന്നാണ് ആപ്പ് തുറന്നത്, അതിനാൽ അത് ഇതിനകം അവിടെയുണ്ട്.'));
+      return say(t(lang, 'Tap “Add to home screen” and follow the steps.', '“Add to home screen” അമർത്തി കാണിക്കുന്ന പടികൾ ചെയ്യൂ.'));
+    }
     case 'member_info':
       return memberInfo(intent.name, intent.field, local, lang);
     case 'find': {

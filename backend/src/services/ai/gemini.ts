@@ -41,10 +41,27 @@ export class AIError extends Error {
   }
 }
 
-const apiKey = () => (process.env.GEMINI_API_KEY || '').trim();
+/** A key an admin saved in the app; it takes priority over GEMINI_API_KEY. */
+let appKey = '';
+const envKey = () => (process.env.GEMINI_API_KEY || '').trim();
+const apiKey = () => appKey || envKey();
 export const isGeminiConfigured = () => apiKey().length > 0;
+export const geminiKeySource = (): 'app' | 'env' | 'none' => (appKey ? 'app' : envKey() ? 'env' : 'none');
+/** The last 4 characters, so admins can tell keys apart. The key itself never leaves the server. */
+export const geminiKeyHint = () => (apiKey() ? apiKey().slice(-4) : null);
 
 let resolvedModel: string | null = null;
+let fallbackModel: string | null | undefined;
+
+/** Uses the key saved in the app ('' to fall back to GEMINI_API_KEY). */
+export const setAppKey = (key: string) => {
+  const next = key.trim();
+  if (next === appKey) return;
+  appKey = next;
+  // Which models exist depends on the key.
+  resolvedModel = null;
+  fallbackModel = undefined;
+};
 export const currentModel = () => resolvedModel || (process.env.GEMINI_MODEL || '').trim() || DEFAULT_MODEL;
 
 const call = async (path: string, init: RequestInit = {}, timeoutMs = REQUEST_TIMEOUT_MS): Promise<any> => {
@@ -67,6 +84,26 @@ const call = async (path: string, init: RequestInit = {}, timeoutMs = REQUEST_TI
     if (error instanceof AIError) throw error;
     if (error?.name === 'AbortError') throw new AIError('timeout', 'The AI service took too long to answer');
     throw new AIError('provider_error', error?.message || 'Could not reach the AI service');
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+/**
+ * Checks a key with Google before it is saved: listing models costs nothing and fails
+ * for a wrong, revoked or restricted key.
+ */
+export const verifyKey = async (key: string): Promise<{ ok: true } | { ok: false; reason: 'invalid' | 'unreachable'; message: string }> => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10_000);
+  try {
+    const response = await fetch(`${API}/models?pageSize=1`, { headers: { 'x-goog-api-key': key.trim() }, signal: controller.signal });
+    if (response.ok) return { ok: true };
+    const body: any = await response.json().catch(() => ({}));
+    if ([400, 401, 403].includes(response.status)) return { ok: false, reason: 'invalid', message: body?.error?.message || 'Google did not accept this key' };
+    return { ok: false, reason: 'unreachable', message: body?.error?.message || `Google answered ${response.status}` };
+  } catch (error: any) {
+    return { ok: false, reason: 'unreachable', message: error?.name === 'AbortError' ? 'Google took too long to answer' : 'Could not reach Google' };
   } finally {
     clearTimeout(timer);
   }
@@ -110,7 +147,6 @@ const cleanSchema = (schema: any): any => {
   return out;
 };
 
-let fallbackModel: string | null | undefined;
 let mainBusyUntil = 0;
 
 /** The lighter model to use when the main one is busy: GEMINI_FALLBACK_MODEL, or the newest flash-lite. */

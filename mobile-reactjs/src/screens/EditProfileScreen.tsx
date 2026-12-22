@@ -263,7 +263,7 @@ const EditProfileScreen: React.FC = () => {
   };
 
   return (
-    <div style={{ background: 'var(--canvas)', minHeight: '100vh', paddingBottom: 70 }}>
+    <div style={{ background: 'var(--canvas)', minHeight: '100dvh', paddingBottom: 70 }}>
       <AppHeader title="My Profile" />
       <div role="tablist" aria-label="My profile sections" style={{ display: 'flex', gap: 8, padding: '12px 16px 0', maxWidth: 400, margin: '0 auto' }}>
         {([{ id: 'details', label: 'Details' }, { id: 'family', label: 'Family' }] as const).map(tab => <button key={tab.id} type="button" role="tab" aria-selected={activeTab === tab.id} onClick={() => setActiveTab(tab.id)} style={{ flex: 1, padding: '12px 10px', border: activeTab === tab.id ? '1px solid var(--ink)' : '1px solid var(--line)', borderRadius: 10, background: activeTab === tab.id ? 'var(--ink)' : 'var(--paper)', color: activeTab === tab.id ? 'var(--paper)' : 'var(--gray-700)', fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>{tab.label}</button>)}

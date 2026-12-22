@@ -9,6 +9,7 @@ import { detectLanguage } from '../../assistant/lexicon';
 import { isNo, isYes } from '../../assistant/understand';
 import { warnIfUnknownScreen } from '../../assistant/routes';
 import { isAssistantOn, onAssistantVisibility } from '../../assistant/visibility';
+import { MicState, micState, micSteps, requestMic } from '../../assistant/micAccess';
 import { dial, memberNames, phoneFor } from '../../assistant/skills/directory';
 import { fullName } from '../../assistant/text';
 import type { AssistantLanguage, ReplyLanguage, SkillContext, SkillDisplay } from '../../assistant/types';
@@ -30,7 +31,12 @@ const SPEAK_KEY = 'sahayi-speak';
 type Message =
   | { id: number; role: 'user'; text: string }
   | { id: number; role: 'assistant'; text: string; displays: SkillDisplay[]; offline?: boolean; unspoken?: boolean }
-  | { id: number; role: 'note'; text: string };
+  | { id: number; role: 'note'; text: string }
+  /** The microphone is not allowed: a card with an "Allow microphone" button. */
+  | { id: number; role: 'mic'; state: MicState };
+
+/** A message before it gets its id (Omit applied to each kind of message). */
+type NewMessage = Message extends infer M ? (M extends Message ? Omit<M, 'id'> : never) : never;
 
 const T = {
   en: {
@@ -59,10 +65,19 @@ const T = {
     offline: 'Offline mode',
     offlineNote: 'The AI is not set up yet, so I understand simple requests only.',
     busyNote: 'The AI is busy, so I answered in offline mode.',
-    noVoice: 'Malayalam can’t be read aloud on this device yet: it has no Malayalam voice. An admin can turn on the free AI voice, or on Android install the Malayalam voice (Settings → Text-to-speech).',
+    noVoice: 'Malayalam can’t be read aloud right now: this phone has no Malayalam voice and the AI voice is not available. On Android: open Settings, search “Text-to-speech”, set the preferred engine to “Speech Services by Google”, tap its ⚙ settings → Install voice data → Malayalam.',
     clear: 'Clear chat',
     noMic: 'Voice input isn’t available in this browser. Please type instead.',
-    micBlocked: 'I can’t use the microphone. Please allow microphone access, or type instead.',
+    micTitle: 'Let Sahayi hear you',
+    micText: 'Sahayi needs your microphone to hear you. Tap the button below, then tap “Allow” when your phone asks.',
+    micAllow: 'Allow microphone',
+    micAsking: 'Asking…',
+    micDenied: 'Your phone has blocked the microphone for this app. To turn it back on:',
+    micTryAgain: 'Try again',
+    micInsecure: 'The microphone only works when the app is opened from its secure (https) link or the home-screen icon. Please open it that way, or type below.',
+    micUnsupported: 'No microphone was found, or another app is using it. Please type below instead.',
+    micOn: 'The microphone is on. Tap the microphone and speak.',
+    typeInstead: 'Type instead',
     sessionEnded: 'Your 30-minute session has ended.',
     newSession: 'Start a new session',
     chips: ['Read all the posts', 'Any events today?', 'What is on this screen?', 'Open my family tree', 'Call someone'],
@@ -107,10 +122,19 @@ const T = {
     offline: 'ഓഫ്‌ലൈൻ മോഡ്',
     offlineNote: 'AI ഇതുവരെ സജ്ജമാക്കിയിട്ടില്ല, അതിനാൽ ലളിതമായ ആവശ്യങ്ങൾ മാത്രമേ മനസ്സിലാകൂ.',
     busyNote: 'AI തിരക്കിലാണ്, അതിനാൽ ഓഫ്‌ലൈൻ മോഡിൽ മറുപടി നൽകി.',
-    noVoice: 'ഈ ഫോണിൽ മലയാളം ശബ്ദമില്ലാത്തതിനാൽ മലയാളം ഉറക്കെ വായിക്കാൻ കഴിയില്ല. അഡ്മിന് സൗജന്യ AI ശബ്ദം ഓണാക്കാം; Android-ൽ Settings → Text-to-speech-ൽ മലയാളം ശബ്ദം ഇൻസ്റ്റാൾ ചെയ്യാം.',
+    noVoice: 'ഇപ്പോൾ മലയാളം ഉറക്കെ വായിക്കാൻ കഴിയുന്നില്ല: ഈ ഫോണിൽ മലയാളം ശബ്ദമില്ല, AI ശബ്ദവും ലഭ്യമല്ല. Android-ൽ: Settings തുറന്ന് “Text-to-speech” എന്ന് തിരയൂ, എഞ്ചിൻ “Speech Services by Google” ആക്കൂ, അതിന്റെ ⚙ → Install voice data → Malayalam തിരഞ്ഞെടുക്കൂ.',
     clear: 'ചാറ്റ് മായ്ക്കുക',
     noMic: 'ഈ ബ്രൗസറിൽ ശബ്ദം വഴി പറയാൻ കഴിയില്ല. ദയവായി ടൈപ്പ് ചെയ്യൂ.',
-    micBlocked: 'മൈക്ക് ഉപയോഗിക്കാൻ കഴിയുന്നില്ല. മൈക്ക് അനുമതി നൽകൂ, അല്ലെങ്കിൽ ടൈപ്പ് ചെയ്യൂ.',
+    micTitle: 'സഹായി നിങ്ങളെ കേൾക്കട്ടെ',
+    micText: 'നിങ്ങൾ പറയുന്നത് കേൾക്കാൻ സഹായിക്ക് മൈക്ക് വേണം. താഴെയുള്ള ബട്ടൺ അമർത്തൂ, ഫോൺ ചോദിക്കുമ്പോൾ “Allow” അമർത്തൂ.',
+    micAllow: 'മൈക്ക് അനുവദിക്കുക',
+    micAsking: 'ചോദിക്കുന്നു…',
+    micDenied: 'ഈ ആപ്പിന് ഫോൺ മൈക്ക് തടഞ്ഞിരിക്കുന്നു. വീണ്ടും ഓണാക്കാൻ:',
+    micTryAgain: 'വീണ്ടും ശ്രമിക്കൂ',
+    micInsecure: 'ആപ്പ് സുരക്ഷിത (https) ലിങ്കിലൂടെയോ ഹോം സ്ക്രീൻ ഐക്കണിലൂടെയോ തുറക്കുമ്പോൾ മാത്രമേ മൈക്ക് പ്രവർത്തിക്കൂ. അങ്ങനെ തുറക്കൂ, അല്ലെങ്കിൽ താഴെ ടൈപ്പ് ചെയ്യൂ.',
+    micUnsupported: 'മൈക്ക് കണ്ടെത്തിയില്ല, അല്ലെങ്കിൽ മറ്റൊരു ആപ്പ് ഉപയോഗിക്കുന്നു. ദയവായി താഴെ ടൈപ്പ് ചെയ്യൂ.',
+    micOn: 'മൈക്ക് ഓണായി. മൈക്ക് അമർത്തി സംസാരിക്കൂ.',
+    typeInstead: 'ടൈപ്പ് ചെയ്യാം',
     sessionEnded: '30 മിനിറ്റ് സെഷൻ അവസാനിച്ചു.',
     newSession: 'പുതിയ സെഷൻ തുടങ്ങുക',
     chips: ['എല്ലാ പോസ്റ്റും വായിക്കൂ', 'ഇന്ന് എന്തെങ്കിലും പരിപാടി ഉണ്ടോ?', 'ഈ പേജിൽ എന്താണ്?', 'ഫാമിലി ട്രീ തുറക്കൂ', 'ഒരാളെ വിളിക്കൂ'],
@@ -200,6 +224,8 @@ const Sahayi: React.FC = () => {
   const noVoiceShown = useRef(false);
   const bodyRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const micKnown = useRef<MicState>('prompt');
+  const [micBusy, setMicBusy] = useState(false);
   const fabRef = useRef<HTMLButtonElement>(null);
   const pointer = useRef<{ x: number; y: number; left: number; top: number; moved: boolean; id: number } | null>(null);
   const stateRef = useRef({ language, replyLang, sessionId, status });
@@ -239,6 +265,17 @@ const Sahayi: React.FC = () => {
   useEffect(() => {
     if (!hidden) refreshStatus();
   }, [hidden, refreshStatus, location.pathname]);
+
+  // Know the microphone permission before the member taps the mic: iPhones only
+  // allow recording to start straight from the tap, with no waiting first.
+  useEffect(() => {
+    if (!open) return;
+    let status: any = null;
+    const update = () => { micState().then((state) => { micKnown.current = state; }); };
+    update();
+    (navigator as any).permissions?.query({ name: 'microphone' }).then((s: any) => { status = s; s.onchange = update; }).catch(() => undefined);
+    return () => { if (status) status.onchange = null; };
+  }, [open]);
 
   useEffect(() => {
     const onResize = () => setViewport({ w: window.innerWidth, h: window.innerHeight });
@@ -406,7 +443,7 @@ const Sahayi: React.FC = () => {
 
   /* ---------- sending ---------- */
 
-  const add = (message: Omit<Message, 'id'>) => setMessages((list) => [...list, { ...message, id: messageId++ } as Message]);
+  const add = (message: NewMessage) => setMessages((list) => [...list, { ...message, id: messageId++ } as Message]);
 
   const send = useCallback(async (raw: string, heardLanguage?: AssistantLanguage) => {
     stickToBottom.current = true;
@@ -476,12 +513,33 @@ const Sahayi: React.FC = () => {
     return true;
   };
 
+  /** Shows the "Allow microphone" card (one at a time). */
+  const showMicHelp = (state: MicState) => {
+    setMessages((list) => [...list.filter((m) => m.role !== 'mic'), { id: messageId++, role: 'mic', state: state === 'granted' ? 'prompt' : state }]);
+  };
+
+  const allowMic = async (id: number) => {
+    setMicBusy(true);
+    const result = await requestMic();
+    setMicBusy(false);
+    micKnown.current = result;
+    if (result === 'granted') {
+      setMessages((list) => [...list.filter((m) => m.role !== 'mic'), { id: messageId++, role: 'note', text: text.micOn }]);
+      return;
+    }
+    setMessages((list) => list.map((m) => (m.id === id && m.role === 'mic' ? { ...m, state: result } : m)));
+  };
+
   const startListening = async () => {
     if (listening) {
       listenRef.current?.stop();
       return;
     }
     stopTalking();
+    if (micKnown.current === 'denied' || micKnown.current === 'insecure') {
+      showMicHelp(micKnown.current);
+      return;
+    }
     const useAI = !!status?.ai.available && canRecord();
 
     // With the AI: record and let Gemini hear Malayalam and English together.
@@ -504,7 +562,8 @@ const Sahayi: React.FC = () => {
         send(heard, res.data.language);
       } catch (error: any) {
         setListening(false);
-        add({ role: 'note', text: /not-allowed/.test(String(error?.message)) ? text.micBlocked : (language === 'ml' ? 'ക്ഷമിക്കണം, കേട്ടത് മനസ്സിലായില്ല. ഒന്നുകൂടി പറയൂ.' : 'Sorry, I could not catch that. Please say it again.') });
+        if (/not-allowed/.test(String(error?.message))) showMicHelp(await micState());
+        else add({ role: 'note', text: language === 'ml' ? 'ക്ഷമിക്കണം, കേട്ടത് മനസ്സിലായില്ല. ഒന്നുകൂടി പറയൂ.' : 'Sorry, I could not catch that. Please say it again.' });
       } finally {
         setTranscribing(false);
         setLevel(0);
@@ -535,7 +594,8 @@ const Sahayi: React.FC = () => {
     } catch (error: any) {
       setListening(false);
       setInterim('');
-      add({ role: 'note', text: /not-allowed|service-not-allowed/.test(String(error?.message)) ? text.micBlocked : text.noMic });
+      if (/not-allowed|service-not-allowed/.test(String(error?.message))) showMicHelp(await micState());
+      else add({ role: 'note', text: text.noMic });
     }
   };
 
@@ -669,6 +729,29 @@ const Sahayi: React.FC = () => {
               {messages.map((message) => {
                 if (message.role === 'user') return <div key={message.id} className="sahayi-msg sahayi-msg--user">{message.text}</div>;
                 if (message.role === 'note') return <div key={message.id} className="sahayi-note">{message.text}</div>;
+                if (message.role === 'mic') {
+                  const blocked = message.state === 'denied';
+                  const cannot = message.state === 'insecure' || message.state === 'unsupported';
+                  return (
+                    <div key={message.id} className="sahayi-micperm" role="alert">
+                      <span className="sahayi-micperm__icon" aria-hidden="true"><Mic size={26} /></span>
+                      <strong className="sahayi-micperm__title">{text.micTitle}</strong>
+                      {message.state === 'insecure' && <p>{text.micInsecure}</p>}
+                      {message.state === 'unsupported' && <p>{text.micUnsupported}</p>}
+                      {message.state === 'prompt' && <p>{text.micText}</p>}
+                      {blocked && <>
+                        <p>{text.micDenied}</p>
+                        <ol className="sahayi-micperm__steps">{micSteps(language).map((step) => <li key={step}>{step}</li>)}</ol>
+                      </>}
+                      {!cannot && (
+                        <button type="button" className="sahayi-micperm__allow" onClick={() => allowMic(message.id)} disabled={micBusy}>
+                          <Mic size={22} aria-hidden="true" />{micBusy ? text.micAsking : blocked ? text.micTryAgain : text.micAllow}
+                        </button>
+                      )}
+                      <button type="button" className="sahayi-micperm__type" onClick={() => inputRef.current?.focus()}>{text.typeInstead}</button>
+                    </div>
+                  );
+                }
                 return (
                   <div key={message.id} className="sahayi-msg sahayi-msg--bot">
                     <p>{message.text}</p>

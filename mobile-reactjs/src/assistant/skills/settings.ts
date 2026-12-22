@@ -2,6 +2,7 @@ import { authService, getCurrentUser } from '../../services/api';
 import { registerSkills } from '../registry';
 import { fullName, settle } from '../text';
 import { setAssistantOn } from '../visibility';
+import { isStandalone } from '../../install/installState';
 
 registerSkills('settings', [
   {
@@ -15,6 +16,15 @@ registerSkills('settings', [
       // Wait a moment so the member can read and hear the reply first.
       window.setTimeout(() => setAssistantOn(user?._id || user?.id, false), 3500);
       return { data: { turning_off: true, turn_back_on: 'My Profile → Settings → Sahayi assistant' } };
+    },
+  },
+  {
+    name: 'add_to_home_screen',
+    description: "Help the member put the app on their phone's home screen (install it as an icon), so they can open it without typing the web address. Opens the Add to home screen box.",
+    run: async () => {
+      if (isStandalone()) return { data: { already: true } };
+      window.dispatchEvent(new CustomEvent('vk:show-install'));
+      return { data: { opened: 'Add to home screen box', next_step: 'Tap Add to home screen and follow the steps shown.' } };
     },
   },
   {

@@ -300,7 +300,7 @@ const DirectoryScreen: React.FC = () => {
   };
 
   return (
-    <div style={{ background: 'var(--canvas)', minHeight: '100vh' }}>
+    <div style={{ background: 'var(--canvas)', minHeight: '100dvh' }}>
       <AppHeader 
         title="Directory" 
         showInviteButton={true}
@@ -388,8 +388,8 @@ const DirectoryScreen: React.FC = () => {
 
       {/* Member Details Modal */}
       {modalVisible && selectedMember && (
-        <div className="vk-overlay" style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: profileOpenedFromTree ? 1400 : 1000 }}>
-          <div style={{ background: colors.white, borderRadius: 16, width: 'calc(100vw - 32px)', maxWidth: 560, maxHeight: '90vh', overflowY: 'auto', boxSizing: 'border-box', boxShadow: '0 2px 16px rgba(0,0,0,0.12)', padding: 24, position: 'relative' }}>
+        <div className="vk-overlay" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: profileOpenedFromTree ? 1400 : 1000 }}>
+          <div style={{ background: colors.white, borderRadius: 16, width: 'calc(100vw - 32px)', maxWidth: 560, maxHeight: '90dvh', overflowY: 'auto', boxSizing: 'border-box', boxShadow: '0 2px 16px rgba(0,0,0,0.12)', padding: 24, position: 'relative' }}>
             {/* Close X button in top right */}
             <button 
               onClick={closeMemberModal}
@@ -535,7 +535,7 @@ const DirectoryScreen: React.FC = () => {
 
       {howRelatedModalVisible && selectedMember && (
         <div className="vk-overlay" role="presentation" onClick={() => setHowRelatedModalVisible(false)} style={{ position: 'fixed', inset: 0, zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, background: 'rgba(0,0,0,.68)' }}>
-          <div role="dialog" aria-modal="true" aria-label="How this person is related to you" onClick={event => event.stopPropagation()} style={{ width: 'min(920px, 96vw)', maxHeight: '90vh', overflow: 'auto', boxSizing: 'border-box', padding: 20, borderRadius: 16, background: 'var(--paper)', boxShadow: '0 8px 36px rgba(0,0,0,.25)' }}>
+          <div role="dialog" aria-modal="true" aria-label="How this person is related to you" onClick={event => event.stopPropagation()} style={{ width: 'min(920px, 96vw)', maxHeight: '90dvh', overflow: 'auto', boxSizing: 'border-box', padding: 20, borderRadius: 16, background: 'var(--paper)', boxShadow: '0 8px 36px rgba(0,0,0,.25)' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}><div><h2 style={{ margin: 0, fontSize: 22 }}>How is this person related to me?</h2><p style={{ margin: '4px 0 0', color: 'var(--muted)', fontSize: 13 }}>Trace the recorded family links to {selectedMember.firstName} {selectedMember.lastName}.</p></div><button type="button" aria-label="Close relationship visualization" onClick={() => setHowRelatedModalVisible(false)} style={{ width: 38, height: 38, flex: '0 0 38px', border: 0, borderRadius: '50%', background: 'var(--subtle)', display: 'grid', placeItems: 'center', color: 'var(--ink)', cursor: 'pointer' }}><X size={18} /></button></div>
             {howRelatedLoading ? <p style={{ color: 'var(--faint)' }}>Loading relationship…</p> : howRelatedError ? <p role="status" style={{ color: 'var(--muted)' }}>{howRelatedError}</p> : howRelatedData && <FamilyTreeVisualization data={howRelatedData} focusUserId={String(getCurrentUser()?._id || getCurrentUser()?.id || '')} relationshipPath={howRelatedData.relationshipPath} initialZoom={.85} showSiblingConnections heading="" description="" onSelectMember={openTreeMember} />}
           </div>
@@ -544,7 +544,7 @@ const DirectoryScreen: React.FC = () => {
 
       {/* Invite Link Modal */}
       {inviteModalVisible && (
-        <div className="vk-overlay" style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
+        <div className="vk-overlay" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
           <div role="dialog" aria-modal="true" aria-labelledby="invite-modal-title" style={{ position: 'relative', background: colors.white, borderRadius: 16, minWidth: 300, maxWidth: 400, boxShadow: '0 2px 16px rgba(0,0,0,0.12)', padding: 24 }}>
             <button type="button" aria-label="Close invitation dialog" onClick={closeInviteModal} style={{ position: 'absolute', top: 10, right: 10, width: 30, height: 30, display: 'grid', placeItems: 'center', padding: 0, border: 0, borderRadius: '50%', background: 'var(--subtle)', color: colors.gray.dark, cursor: 'pointer' }}><X size={17} /></button>
             <div style={{ display: 'flex', alignItems: 'center', marginBottom: 16, gap: 8, paddingRight: 24 }}>

@@ -21,6 +21,7 @@ import feedRoutes from './routes/feed';
 import kovilakamRoutes from './routes/kovilakams';
 import notificationRoutes from './routes/notifications';
 import assistantRoutes from './routes/assistant';
+import { getSettings as getAssistantSettings } from './services/assistantAccess';
 import { ensureDefaultKovilakams } from './controllers/kovilakamController';
 import { wsService } from './services/websocket';
 import { DEFAULT_PRIVACY_SETTINGS } from './models/User';
@@ -356,6 +357,8 @@ const startServer = async () => {
     }
 
     await migrateLegacyAccessDefaults();
+    // Loads a Gemini key an admin saved in the app (it takes priority over GEMINI_API_KEY).
+    await getAssistantSettings();
     
     // Initialize super admin
     await initializeSuperAdmin();
