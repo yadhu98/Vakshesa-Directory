@@ -1,0 +1,176 @@
+/* Calendar events in the feed (see EventCard.tsx) */
+
+.ev-card {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  box-shadow: var(--shadow-sm);
+  animation: vk-rise 0.5s var(--ease) both;
+  scroll-margin-top: calc(var(--header-h) + 16px);
+}
+
+.ev-card--past { opacity: 0.86; }
+
+.ev-card__banner {
+  position: relative;
+  aspect-ratio: 20 / 9;
+  overflow: hidden;
+  background: var(--subtle);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.ev-card__photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(0.15);
+}
+
+.ev-card__date-chip {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  padding: 6px 0 7px;
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow-md);
+  line-height: 1;
+}
+.ev-card__date-chip b { font-family: var(--font-display); font-size: 26px; font-weight: 600; }
+.ev-card__date-chip small { margin-top: 3px; font-size: 10px; font-weight: 700; letter-spacing: 0.14em; }
+
+.ev-card__badge,
+.ev-card__countdown {
+  position: absolute;
+  top: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ev-card__badge {
+  left: 12px;
+  border: 1px solid var(--line);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: var(--ink);
+}
+
+.ev-card__countdown {
+  right: 12px;
+  background: var(--ink);
+  color: var(--paper);
+}
+.ev-card__countdown--now { animation: ev-pulse 1.8s ease-in-out infinite; }
+.ev-card__countdown--past { background: var(--subtle); color: var(--muted); border: 1px solid var(--line); }
+
+@keyframes ev-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 var(--line-strong); }
+  50% { box-shadow: 0 0 0 6px transparent; }
+}
+
+.ev-card__body { padding: 16px 16px 14px; }
+
+.ev-card__title {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.ev-card__meta {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  color: var(--gray-700);
+  font-size: 14px;
+}
+.ev-card__meta li { display: flex; align-items: center; gap: 9px; }
+.ev-card__meta svg { flex: 0 0 auto; color: var(--muted); }
+
+.ev-card__text {
+  margin: 0;
+  color: var(--text);
+  font-size: 14.5px;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+.ev-card__text.is-clamped {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+.ev-card__more {
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ev-card__by { margin: 10px 0 0; color: var(--faint); font-size: 12.5px; }
+
+.ev-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft);
+}
+.ev-card__actions .vk-btn { text-decoration: none; }
+
+/* ---------- Illustration ---------- */
+
+.ev-art { display: block; width: 100%; height: 100%; }
+.ev-art__bg { fill: var(--subtle); }
+.ev-art__ray { stroke: var(--line); stroke-width: 1.4; stroke-linecap: round; }
+.ev-art__arc { fill: none; stroke: var(--line-strong); stroke-width: 1.2; stroke-dasharray: 2 5; stroke-linecap: round; }
+.ev-art__metal { fill: var(--ink); }
+.ev-art__shadow { fill: var(--line); }
+.ev-art__flame {
+  fill: var(--ink);
+  opacity: 0.9;
+  animation: ev-flicker 1.6s ease-in-out infinite alternate;
+}
+.ev-art__page { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
+.ev-art__band { fill: var(--ink); }
+.ev-art__ring { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
+.ev-art__month { fill: var(--paper); font-family: var(--font-body); font-size: 12px; font-weight: 700; letter-spacing: 3px; }
+.ev-art__day { fill: var(--ink); font-family: var(--font-display); font-size: 44px; font-weight: 600; }
+.ev-art__weekday { fill: var(--muted); font-family: var(--font-body); font-size: 9px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; }
+
+.ev-card:hover .ev-art__leaf { transform: translateY(-3px); }
+.ev-art__leaf { transition: transform 0.4s var(--ease); }
+
+@keyframes ev-flicker {
+  0% { transform: scale(1, 1) rotate(-2deg); opacity: 0.85; }
+  50% { transform: scale(0.92, 1.08) rotate(1.5deg); opacity: 1; }
+  100% { transform: scale(1.04, 0.95) rotate(-1deg); opacity: 0.9; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ev-art__flame, .ev-card__countdown--now { animation: none; }
+}

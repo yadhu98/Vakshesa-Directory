@@ -1,6 +1,6 @@
 .admin-filter-scroller {
   scrollbar-width: thin;
-  scrollbar-color: #b8b8b8 transparent;
+  scrollbar-color: var(--gray-400) transparent;
 }
 
 .admin-filter-scroller::-webkit-scrollbar {
@@ -13,5 +13,36 @@
 
 .admin-filter-scroller::-webkit-scrollbar-thumb {
   border-radius: 4px;
-  background: #b8b8b8;
+  background: var(--gray-400);
+}
+
+.admin-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: 2px;
+  margin-bottom: 20px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--subtle);
+}
+
+.admin-tabs__tab {
+  min-height: 38px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.admin-tabs__tab.is-active {
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: var(--shadow-sm);
 }

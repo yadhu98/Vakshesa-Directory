@@ -26,7 +26,9 @@ export const createUser = async (userData: any) => {
   });
 };
 
-export const validateUserCredentials = async (emailOrPhone: string, password: string) => {
+export const validateUserCredentials = async (rawEmailOrPhone: string, password: string) => {
+  // Ignore spaces around the identifier (common when credentials are pasted).
+  const emailOrPhone = String(rawEmailOrPhone || '').trim();
   // Try to find user by email first
   let user = await db.findOne('users', { email: emailOrPhone.toLowerCase() });
   

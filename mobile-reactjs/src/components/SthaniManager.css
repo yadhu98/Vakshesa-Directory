@@ -1,0 +1,307 @@
+.sm-intro {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.sm-intro__title {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1;
+}
+
+.sm-intro__text {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.sm-state {
+  margin-top: 32px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.sm-state--error p { color: var(--danger); }
+
+.sm-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 32px 18px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+.sm-empty p { margin: 0; }
+.sm-empty .vk-display { color: var(--ink); font-size: 24px; }
+.sm-empty .vk-btn { margin-top: 8px; }
+
+.sm-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sm-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+}
+
+.sm-item.is-hidden { opacity: 0.6; }
+
+.sm-item__portrait {
+  flex: 0 0 56px;
+  width: 56px;
+}
+
+.sm-item__portrait::after { inset: 3px; }
+
+.sm-item__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sm-item__rank {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--faint);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.sm-item__title,
+.sm-item__meta {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sm-item__name {
+  overflow: hidden;
+  font-size: 20px;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sm-item__actions {
+  display: grid;
+  grid-template-columns: repeat(2, 32px);
+  gap: 4px;
+}
+
+.sm-mini {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.sm-mini:hover:not(:disabled) { background: var(--subtle); }
+.sm-mini:disabled { opacity: 0.35; cursor: not-allowed; }
+.sm-mini--danger { color: var(--danger); }
+
+/* ---------- Form ---------- */
+
+.sm-form-panel {
+  max-width: 480px;
+}
+
+.sm-form {
+  padding: 20px;
+}
+
+.sm-form__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.sm-form__head h3 {
+  margin: 0;
+  font-size: 28px;
+}
+
+.sm-photo {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 18px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--subtle);
+}
+
+.sm-photo__portrait {
+  flex: 0 0 96px;
+  width: 96px;
+}
+
+.sm-photo__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.sm-photo__actions .vk-label { margin: 0; }
+
+.sm-hint {
+  margin: 0;
+  color: var(--faint);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.sm-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sm-gap { margin-top: 14px; }
+.sm-gap-sm { margin-top: 8px; }
+
+.sm-form select.vk-field {
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 20px) 50%, calc(100% - 15px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+
+.sm-form textarea.vk-field { resize: vertical; line-height: 1.5; }
+
+.sm-switch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.sm-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.sm-switch__track {
+  position: relative;
+  flex: 0 0 44px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--line-strong);
+  transition: background-color 0.2s var(--ease);
+}
+
+.sm-switch__track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.25s var(--ease);
+}
+
+.sm-switch input:checked + .sm-switch__track { background: var(--ink); }
+.sm-switch input:checked + .sm-switch__track::after { transform: translateX(18px); }
+.sm-switch input:focus-visible + .sm-switch__track { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.sm-form__error {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--danger-line);
+  border-radius: 10px;
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.sm-form__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+/* ---------- Kovilakam photos (KovilakamManager) ---------- */
+
+.km-photo {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--subtle);
+}
+
+.km-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.km-photo__empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--gray-400);
+}
+
+.km-photo--thumb {
+  flex: 0 0 76px;
+  width: 76px;
+  border-radius: 10px;
+}
+
+.km-photo--preview {
+  width: 100%;
+  animation: vk-fade 0.3s ease;
+}
+
+.km-photo-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 10px;
+}

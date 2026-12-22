@@ -1,0 +1,129 @@
+/* Family tree on the map-style canvas */
+
+.ft-canvas {
+  height: min(62vh, 520px);
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+}
+
+.ft-vis--full { height: 100%; }
+.ft-canvas--full {
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+
+.ft-generation {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  pointer-events: none;
+}
+.ft-generation span {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--subtle);
+  color: var(--faint);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ft-card {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  box-sizing: border-box;
+  border: 1px solid var(--line-strong);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.ft-card:hover { border-color: var(--ink); box-shadow: var(--shadow-md); }
+
+.ft-card.is-current {
+  border: 2px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 0 0 5px var(--line), var(--shadow-md);
+}
+
+.ft-card__avatar {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--line-soft);
+  color: var(--text);
+  font-weight: 700;
+}
+.ft-card.is-current .ft-card__avatar--initials { background: var(--paper); color: var(--ink); }
+
+.ft-card__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ft-card__house,
+.ft-card__name,
+.ft-card__role {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ft-card__house { color: var(--faint); }
+.ft-card__name { line-height: 1.2; }
+.ft-card__role { color: var(--muted); }
+.ft-card.is-current .ft-card__house,
+.ft-card.is-current .ft-card__role { color: var(--line); }
+
+/* ---------- Full-screen Family Tree page ---------- */
+
+.ft-screen {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--subtle);
+}
+
+.ft-screen__map {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.ft-screen__title {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100% - 24px);
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--glass);
+  -webkit-backdrop-filter: saturate(160%) blur(14px);
+  backdrop-filter: saturate(160%) blur(14px);
+  box-shadow: var(--shadow-sm);
+  pointer-events: none;
+}
+.ft-screen__title strong { font-family: var(--font-display); font-size: 18px; font-weight: 600; color: var(--ink); }
+.ft-screen__title span { color: var(--muted); font-size: 12px; }
+
+.ft-screen__status {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 24px;
+  color: var(--muted);
+  text-align: center;
+}

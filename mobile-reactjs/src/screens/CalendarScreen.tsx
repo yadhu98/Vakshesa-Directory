@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { X } from 'feather-icons-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { X, ChevronLeft, ChevronRight, Plus, ArrowRight, ExternalLink } from 'feather-icons-react';
 import AppHeader from '../components/AppHeader';
 import { announcementService, isAdminUser } from '../services/api';
 import './CalendarScreen.css';
@@ -36,8 +36,14 @@ const formatDate = (value: string, options: Intl.DateTimeFormatOptions = { dateS
 
 const CalendarScreen: React.FC = () => {
   const today = new Date();
-  const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
-  const [selectedDate, setSelectedDate] = useState(() => localDateKey(today));
+  const [searchParams] = useSearchParams();
+  // /calendar?date=YYYY-MM-DD (from the feed or a notification) opens on that day.
+  const linkedDate = /^\d{4}-\d{2}-\d{2}$/.test(searchParams.get('date') || '') ? searchParams.get('date') as string : '';
+  const [month, setMonth] = useState(() => {
+    if (linkedDate) { const [y, m] = linkedDate.split('-').map(Number); return new Date(y, m - 1, 1); }
+    return new Date(today.getFullYear(), today.getMonth(), 1);
+  });
+  const [selectedDate, setSelectedDate] = useState(() => linkedDate || localDateKey(today));
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -110,9 +116,9 @@ const CalendarScreen: React.FC = () => {
     <main className="calendar-main">
       <section className="calendar-panel" aria-label="Monthly calendar">
         <div className="calendar-month-heading">
-          <button type="button" className="calendar-nav-button" onClick={() => goToMonth(-1)} aria-label="Previous month">‹</button>
+          <button type="button" className="calendar-nav-button" onClick={() => goToMonth(-1)} aria-label="Previous month"><ChevronLeft size={20} /></button>
           <h2>{monthLabel}</h2>
-          <button type="button" className="calendar-nav-button" onClick={() => goToMonth(1)} aria-label="Next month">›</button>
+          <button type="button" className="calendar-nav-button" onClick={() => goToMonth(1)} aria-label="Next month"><ChevronRight size={20} /></button>
           <button type="button" className="calendar-today-button" onClick={goToToday}>Today</button>
         </div>
         <div className="calendar-grid calendar-weekdays" aria-hidden="true">
@@ -134,11 +140,11 @@ const CalendarScreen: React.FC = () => {
 
       <section className="calendar-events" aria-live="polite">
         <h2>{formatDate(selectedDate)}</h2>
-        {loading ? <p className="calendar-empty">Loading events…</p> : error ? <p className="calendar-error" role="alert">{error}</p> : selectedEvents.length === 0 ? <><p className="calendar-empty">No family events planned for this date.</p>{admin && <button type="button" className="calendar-create-event" onClick={() => navigate('/announcements', { state: { openCreateAnnouncement: true } })}>＋ Create event announcement</button>}</> : selectedEvents.map(event => <button type="button" key={event._id} className="calendar-event-card" onClick={() => setSelectedEvent(event)}>
+        {loading ? <p className="calendar-empty">Loading events…</p> : error ? <p className="calendar-error" role="alert">{error}</p> : selectedEvents.length === 0 ? <><p className="calendar-empty">No family events planned for this date.</p>{admin && <button type="button" className="calendar-create-event" onClick={() => navigate('/announcements', { state: { openCreateAnnouncement: true } })}><Plus size={16} /> Create event announcement</button>}</> : selectedEvents.map(event => <button type="button" key={event._id} className="calendar-event-card" onClick={() => setSelectedEvent(event)}>
           <span className="calendar-event-time">{event.eventStartTime ? formatTime(event.eventStartTime) : 'All day'}{event.eventEndTime ? ` – ${formatTime(event.eventEndTime)}` : ''}</span>
           <span className="calendar-event-title">{event.title || 'Family announcement'}</span>
           <span className="calendar-event-author">Posted by {event.authorName}</span>
-          <span className="calendar-event-open">View details →</span>
+          <span className="calendar-event-open">View details <ArrowRight size={14} /></span>
         </button>)}
       </section>
     </main>
@@ -151,7 +157,7 @@ const CalendarScreen: React.FC = () => {
         <p className="calendar-modal-author">Posted by {selectedEvent.authorName}</p>
         {selectedEvent.content && <p className="calendar-modal-content">{selectedEvent.content}</p>}
         {!!selectedEvent.images?.length && <div className="calendar-modal-images">{selectedEvent.images.map((image, index) => <img key={`${selectedEvent._id}-${index}`} src={image.data} alt={image.name || 'Event image'} />)}</div>}
-        {selectedEvent.url && <a className="calendar-modal-link" href={selectedEvent.url} target="_blank" rel="noopener noreferrer">Open event link ↗</a>}
+        {selectedEvent.url && <a className="calendar-modal-link" href={selectedEvent.url} target="_blank" rel="noopener noreferrer">Open event link <ExternalLink size={14} /></a>}
         {!!selectedEvent.taggedUsers?.length && <p className="calendar-modal-tags">Tagged: {selectedEvent.taggedUsers.map(user => `${user.firstName} ${user.lastName}`).join(', ')}</p>}
         <button type="button" className="calendar-view-announcement" onClick={() => navigate(`/announcements#announcement-${selectedEvent._id}`)}>View Announcement</button>
       </section>

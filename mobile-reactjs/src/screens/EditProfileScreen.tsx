@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react';
+import AssistantToggle from '../components/assistant/AssistantToggle';
 import { useLocation, useNavigate } from 'react-router-dom';
 import AppHeader from '../components/AppHeader';
 import { userService } from '../services/api';
 import { authService } from '../services/api';
 import ImageCropper from '../components/ImageCropper';
-import { Camera } from 'feather-icons-react';
+import { Camera, Eye, EyeOff } from 'feather-icons-react';
 import FamilyRelationshipsPanel from '../components/FamilyRelationshipsPanel';
+import Select from '../components/Select';
+import { COUNTRY_CODES, countryCodeShort } from '../utils/countryCodes';
 
 interface EditForm {
   firstName: string;
@@ -140,7 +143,7 @@ const EditProfileScreen: React.FC = () => {
         Object.keys(PRIVATE_BY_DEFAULT).forEach(key => {
           if (privacySettings[key]) allowed[key] = privacySettings[key];
         });
-        // These four have no pvt checkbox, so they are always shared with the family.
+        // These four have no privacy toggle, so they are always shared with the family.
         ['firstName', 'lastName', 'house', 'gender'].forEach(key => { allowed[key] = 'family'; });
         const privacyResponse = await authService.updatePrivacySettings(allowed);
         setPrivacySettings(privacyResponse.data.privacySettings);
@@ -160,7 +163,7 @@ const EditProfileScreen: React.FC = () => {
     }
   };
 
-  // Privacy: a ticked "pvt" box means the field is hidden from other family members.
+  // Privacy: a private field is hidden from other family members.
   const isPrivate = (field: string) => privacySettings[field]
     ? privacySettings[field] === 'private'
     : (PRIVATE_BY_DEFAULT[field] ?? true);
@@ -177,32 +180,25 @@ const EditProfileScreen: React.FC = () => {
     setPrivacyDirty(true);
   };
 
-  const renderPvt = (field: string, title: string, extraFields: string[] = []) => (
-    <label
-      title={isPrivate(field)
-        ? title + ' is private. Untick pvt to share it with other family members.'
-        : title + ' is visible to family members. Tick pvt to hide it.'}
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 4,
-        fontSize: 12,
-        color: isPrivate(field) ? '#000' : '#999',
-        whiteSpace: 'nowrap',
-        cursor: 'pointer',
-        userSelect: 'none' as const,
-        flexShrink: 0,
-      }}
-    >
-      <input
-        type="checkbox"
-        checked={isPrivate(field)}
-        onChange={() => togglePrivate(field, extraFields)}
-        style={{ width: 16, height: 16, accentColor: '#000', cursor: 'pointer', margin: 0 }}
-      />
-      pvt
-    </label>
-  );
+  // Eye = shared with family, crossed-out eye = private (hidden from other members).
+  const renderPvt = (field: string, title: string, extraFields: string[] = []) => {
+    const hidden = isPrivate(field);
+    const label = hidden
+      ? `${title} is private. Tap to share it with family members.`
+      : `${title} is visible to family members. Tap to make it private.`;
+    return (
+      <button
+        type="button"
+        className={`vk-privacy${hidden ? ' is-private' : ''}`}
+        onClick={() => togglePrivate(field, extraFields)}
+        aria-pressed={hidden}
+        aria-label={label}
+        title={label}
+      >
+        <span key={hidden ? 'off' : 'on'} className="vk-privacy__icon">{hidden ? <EyeOff size={17} /> : <Eye size={17} />}</span>
+      </button>
+    );
+  };
 
   const pvtRowStyle: React.CSSProperties = {
     display: 'flex',
@@ -217,16 +213,16 @@ const EditProfileScreen: React.FC = () => {
     padding: '12px',
     marginBottom: 12,
     borderRadius: 8,
-    border: '1px solid #E0E0E0',
+    border: '1px solid var(--line)',
     fontSize: 16,
-    background: '#FFFFFF',
+    background: 'var(--paper)',
     boxSizing: 'border-box',
   };
 
   const sectionTitleStyle: React.CSSProperties = {
     fontSize: 18,
     fontWeight: 600,
-    color: '#000',
+    color: 'var(--ink)',
     marginTop: 20,
     marginBottom: 12,
   };
@@ -234,7 +230,7 @@ const EditProfileScreen: React.FC = () => {
   const labelStyle: React.CSSProperties = {
     fontSize: 14,
     fontWeight: 500,
-    color: '#666',
+    color: 'var(--muted)',
     marginBottom: 8,
     marginTop: 8,
   };
@@ -267,10 +263,10 @@ const EditProfileScreen: React.FC = () => {
   };
 
   return (
-    <div style={{ background: '#F5F5F5', minHeight: '100vh', paddingBottom: 70 }}>
+    <div style={{ background: 'var(--canvas)', minHeight: '100vh', paddingBottom: 70 }}>
       <AppHeader title="My Profile" />
       <div role="tablist" aria-label="My profile sections" style={{ display: 'flex', gap: 8, padding: '12px 16px 0', maxWidth: 400, margin: '0 auto' }}>
-        {([{ id: 'details', label: 'Details' }, { id: 'family', label: 'Family' }] as const).map(tab => <button key={tab.id} type="button" role="tab" aria-selected={activeTab === tab.id} onClick={() => setActiveTab(tab.id)} style={{ flex: 1, padding: '12px 10px', border: activeTab === tab.id ? '1px solid #111' : '1px solid #ddd', borderRadius: 10, background: activeTab === tab.id ? '#111' : '#fff', color: activeTab === tab.id ? '#fff' : '#555', fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>{tab.label}</button>)}
+        {([{ id: 'details', label: 'Details' }, { id: 'family', label: 'Family' }] as const).map(tab => <button key={tab.id} type="button" role="tab" aria-selected={activeTab === tab.id} onClick={() => setActiveTab(tab.id)} style={{ flex: 1, padding: '12px 10px', border: activeTab === tab.id ? '1px solid var(--ink)' : '1px solid var(--line)', borderRadius: 10, background: activeTab === tab.id ? 'var(--ink)' : 'var(--paper)', color: activeTab === tab.id ? 'var(--paper)' : 'var(--gray-700)', fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>{tab.label}</button>)}
       </div>
       {showCropper && imageSrc && (
         <ImageCropper
@@ -280,6 +276,7 @@ const EditProfileScreen: React.FC = () => {
         />
       )}
       <div style={{ padding: '16px', maxWidth: 400, margin: '0 auto' }}>
+        {!loading && <AssistantToggle />}
         {loading ? (
           <div style={{ textAlign: 'center', marginTop: 40 }}>Loading...</div>
         ) : activeTab === 'family' ? (
@@ -287,8 +284,8 @@ const EditProfileScreen: React.FC = () => {
         ) : (
           <form onSubmit={e => { e.preventDefault(); handleSave(); }}>
             <div style={sectionTitleStyle}>Personal Information</div>
-            <p style={{ color: '#666', fontSize: 13, lineHeight: 1.5, marginTop: -4, marginBottom: 12 }}>
-              Tick <strong>pvt</strong> beside a field to hide it from other family members. Everything is saved together.
+            <p style={{ color: 'var(--muted)', fontSize: 13, lineHeight: 1.5, marginTop: -4, marginBottom: 12 }}>
+              Tap the eye beside a field to choose who sees it: <Eye size={13} style={{ verticalAlign: '-2px' }} /> shared with family, <EyeOff size={13} style={{ verticalAlign: '-2px' }} /> private to you. Everything is saved together.
             </p>
             
             {/* Profile Picture */}
@@ -303,7 +300,7 @@ const EditProfileScreen: React.FC = () => {
                       height: 120,
                       borderRadius: '50%',
                       objectFit: 'cover',
-                      border: '3px solid #000',
+                      border: '3px solid var(--ink)',
                     }}
                   />
                 ) : (
@@ -312,8 +309,8 @@ const EditProfileScreen: React.FC = () => {
                       width: 120,
                       height: 120,
                       borderRadius: '50%',
-                      background: '#000',
-                      color: '#fff',
+                      background: 'var(--ink)',
+                      color: 'var(--paper)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -333,13 +330,13 @@ const EditProfileScreen: React.FC = () => {
                     width: 40,
                     height: 40,
                     borderRadius: '50%',
-                    background: '#000',
-                    color: '#fff',
+                    background: 'var(--ink)',
+                    color: 'var(--paper)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     cursor: 'pointer',
-                    border: '3px solid #F5F5F5',
+                    border: '3px solid var(--subtle)',
                   }}
                 >
                   <Camera size={20} />
@@ -353,7 +350,7 @@ const EditProfileScreen: React.FC = () => {
                 />
               </div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, marginTop: 8 }}>
-                <span style={{ fontSize: 12, color: '#999' }}>Click camera icon to upload photo</span>
+                <span style={{ fontSize: 12, color: 'var(--gray-400)' }}>Click camera icon to upload photo</span>
                 {renderPvt('profilePicture', 'Profile photo')}
               </div>
             </div>
@@ -389,63 +386,15 @@ const EditProfileScreen: React.FC = () => {
             </div>
 
             <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-              <select
+              <Select
                 name="countryCode"
+                aria-label="Country code"
                 value={form.countryCode}
-                onChange={handleChange}
-                style={{ ...inputStyle, marginBottom: 0, width: '35%' }}
-              >
-                <option value="+91">🇮🇳 +91 India</option>
-                <option value="+971">🇦🇪 +971 UAE</option>
-                <option value="+966">🇸🇦 +966 Saudi Arabia</option>
-                <option value="+965">🇰🇼 +965 Kuwait</option>
-                <option value="+974">🇶🇦 +974 Qatar</option>
-                <option value="+968">🇴🇲 +968 Oman</option>
-                <option value="+973">🇧🇭 +973 Bahrain</option>
-                <option value="+1">🇺🇸 +1 USA/Canada</option>
-                <option value="+44">🇬🇧 +44 UK</option>
-                <option value="+61">🇦🇺 +61 Australia</option>
-                <option value="+64">🇳🇿 +64 New Zealand</option>
-                <option value="+65">🇸🇬 +65 Singapore</option>
-                <option value="+60">🇲🇾 +60 Malaysia</option>
-                <option value="+66">🇹🇭 +66 Thailand</option>
-                <option value="+63">🇵🇭 +63 Philippines</option>
-                <option value="+62">🇮🇩 +62 Indonesia</option>
-                <option value="+84">🇻🇳 +84 Vietnam</option>
-                <option value="+86">🇨🇳 +86 China</option>
-                <option value="+81">🇯🇵 +81 Japan</option>
-                <option value="+82">🇰🇷 +82 South Korea</option>
-                <option value="+92">🇵🇰 +92 Pakistan</option>
-                <option value="+880">🇧🇩 +880 Bangladesh</option>
-                <option value="+94">🇱🇰 +94 Sri Lanka</option>
-                <option value="+977">🇳🇵 +977 Nepal</option>
-                <option value="+20">🇪🇬 +20 Egypt</option>
-                <option value="+27">🇿🇦 +27 South Africa</option>
-                <option value="+49">🇩🇪 +49 Germany</option>
-                <option value="+33">🇫🇷 +33 France</option>
-                <option value="+39">🇮🇹 +39 Italy</option>
-                <option value="+34">🇪🇸 +34 Spain</option>
-                <option value="+31">🇳🇱 +31 Netherlands</option>
-                <option value="+32">🇧🇪 +32 Belgium</option>
-                <option value="+41">🇨🇭 +41 Switzerland</option>
-                <option value="+43">🇦🇹 +43 Austria</option>
-                <option value="+46">🇸🇪 +46 Sweden</option>
-                <option value="+47">🇳🇴 +47 Norway</option>
-                <option value="+45">🇩🇰 +45 Denmark</option>
-                <option value="+358">🇫🇮 +358 Finland</option>
-                <option value="+353">🇮🇪 +353 Ireland</option>
-                <option value="+351">🇵🇹 +351 Portugal</option>
-                <option value="+30">🇬🇷 +30 Greece</option>
-                <option value="+48">🇵🇱 +48 Poland</option>
-                <option value="+7">🇷🇺 +7 Russia</option>
-                <option value="+90">🇹🇷 +90 Turkey</option>
-                <option value="+972">🇮🇱 +972 Israel</option>
-                <option value="+961">🇱🇧 +961 Lebanon</option>
-                <option value="+962">🇯🇴 +962 Jordan</option>
-                <option value="+55">🇧🇷 +55 Brazil</option>
-                <option value="+52">🇲🇽 +52 Mexico</option>
-                <option value="+54">🇦🇷 +54 Argentina</option>
-              </select>
+                onChange={value => setForm(prev => ({ ...prev, countryCode: value }))}
+                options={COUNTRY_CODES}
+                displayValue={countryCodeShort}
+                style={{ width: '38%', flex: '0 0 38%' }}
+              />
               <input
                 style={{ ...inputStyle, marginBottom: 0, flex: 1 }}
                 type="tel"
@@ -459,36 +408,28 @@ const EditProfileScreen: React.FC = () => {
             </div>
 
             <div style={labelStyle}>Gender *</div>
-            <select
+            <Select
               name="gender"
+              aria-label="Gender"
               value={form.gender}
-              onChange={handleChange}
-              style={{
-                ...inputStyle,
-                cursor: 'pointer',
-              }}
+              onChange={value => setForm(prev => ({ ...prev, gender: value } as EditForm))}
+              options={[{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }]}
+              placeholder="Select gender"
               required
-            >
-              <option value="male">Male</option>
-              <option value="female">Female</option>
-            </select>
+              style={{ marginBottom: 12 }}
+            />
 
             <div style={labelStyle}>House *</div>
-            <select
+            <Select
               name="house"
+              aria-label="House"
               value={form.house}
-              onChange={handleChange}
-              style={{
-                ...inputStyle,
-                cursor: 'pointer',
-              }}
+              onChange={value => setForm(prev => ({ ...prev, house: value } as EditForm))}
+              options={['Kadannamanna', 'Mankada', 'Ayiranazhi', 'Aripra'].map(house => ({ value: house, label: house }))}
+              placeholder="Select house"
               required
-            >
-              <option value="Kadannamanna">Kadannamanna</option>
-              <option value="Mankada">Mankada</option>
-              <option value="Ayiranazhi">Ayiranazhi</option>
-              <option value="Aripra">Aripra</option>
-            </select>
+              style={{ marginBottom: 12 }}
+            />
 
             <div style={{ ...pvtRowStyle, alignItems: 'flex-start' }}>
               <textarea
@@ -549,15 +490,15 @@ const EditProfileScreen: React.FC = () => {
             </div>
 
             {privacyDirty && (
-              <p style={{ color: '#B26A00', fontSize: 13, marginTop: 12 }}>You have unsaved privacy changes. Press Save Changes to apply them.</p>
+              <p style={{ color: 'var(--warning)', fontSize: 13, marginTop: 12 }}>You have unsaved privacy changes. Press Save Changes to apply them.</p>
             )}
 
             <button
               style={{
                 width: '100%',
                 padding: '16px',
-                background: '#000',
-                color: '#fff',
+                background: 'var(--ink)',
+                color: 'var(--paper)',
                 border: 'none',
                 borderRadius: 12,
                 fontWeight: 600,
@@ -580,9 +521,9 @@ const EditProfileScreen: React.FC = () => {
               style={{
                 width: '100%',
                 padding: '16px',
-                background: '#fff',
-                color: '#000',
-                border: '1px solid #E0E0E0',
+                background: 'var(--paper)',
+                color: 'var(--ink)',
+                border: '1px solid var(--line)',
                 borderRadius: 12,
                 fontWeight: 600,
                 fontSize: 16,

@@ -5,7 +5,7 @@ interface LoaderProps {
   color?: string;
 }
 
-export const Loader: React.FC<LoaderProps> = ({ size = 'large', color = '#000000' }) => {
+export const Loader: React.FC<LoaderProps> = ({ size = 'large', color = 'var(--ink)' }) => {
   const loaderSize = size === 'small' ? '24px' : '48px';
   return (
     <div style={{ display: 'inline-block', width: loaderSize, height: loaderSize }}>
@@ -29,10 +29,10 @@ export const Loader: React.FC<LoaderProps> = ({ size = 'large', color = '#000000
 
 export const PageLoader: React.FC = () => (
   <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh', padding: '40px 0' }}>
-    <Loader size="large" color="#000000" />
+    <Loader size="large" color="var(--ink)" />
   </div>
 );
 
-export const ButtonLoader: React.FC<{ color?: string }> = ({ color = '#FFFFFF' }) => (
+export const ButtonLoader: React.FC<{ color?: string }> = ({ color = 'var(--paper)' }) => (
   <Loader size="small" color={color} />
 );

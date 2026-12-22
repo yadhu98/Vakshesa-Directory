@@ -1,0 +1,495 @@
+/*
+ * Vakshesa design tokens — a monochrome (black & white) system.
+ *
+ * Every colour in the app goes through these variables. Light and dark mode
+ * simply swap the ramp: "ink" is the strongest foreground and "paper" the
+ * card surface, so an ink button with paper text inverts cleanly in dark mode.
+ *
+ * Mode is set on <html data-theme="light|dark"> by ThemeProvider (and by an
+ * inline script in public/index.html before first paint, to avoid a flash).
+ */
+
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  /* Surfaces */
+  --canvas: #f5f5f3;        /* page background */
+  --paper: #ffffff;         /* cards, sheets, inputs */
+  --subtle: #f0f0ee;        /* quiet fills: chips, input wells, hovers */
+  --raised: #ffffff;        /* modals */
+
+  /* Ink ramp (strong → faint) */
+  --ink: #0b0b0b;           /* primary foreground, primary buttons */
+  --text: #1d1d1d;          /* body copy */
+  --gray-700: #3b3b3b;
+  --muted: #5e5e5e;         /* secondary text */
+  --faint: #858585;         /* tertiary text, captions */
+  --gray-400: #a6a6a6;      /* icons, disabled */
+
+  /* Lines */
+  --line-strong: #cbcbc8;
+  --line: #e2e2df;
+  --line-soft: #ebebe8;
+
+  /* Semantic (kept quiet so the UI still reads as black & white) */
+  --danger: #b42318;
+  --danger-bg: #fdecea;
+  --danger-line: #f4c4bf;
+  --success: #1b7c4b;
+  --success-bg: #e6f3ec;
+  --warning: #8a6100;
+  --warning-bg: #fbf3df;
+  --on-accent: #ffffff;     /* text on coloured buttons (WhatsApp, approve…) */
+  --badge: #d92d20;         /* notification dots — same in both modes */
+
+  /* Effects */
+  --overlay: rgba(10, 10, 10, 0.55);
+  --glass: rgba(255, 255, 255, 0.78);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05), 0 1px 1px rgba(0, 0, 0, 0.03);
+  --shadow-md: 0 6px 20px -8px rgba(0, 0, 0, 0.18), 0 2px 6px -2px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 24px 60px -20px rgba(0, 0, 0, 0.35);
+  --crest-plate: #ffffff;   /* the crest artwork has a white background */
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --canvas: #0a0a0a;
+  --paper: #141414;
+  --subtle: #1c1c1c;
+  --raised: #181818;
+
+  --ink: #f4f4f1;
+  --text: #e6e6e3;
+  --gray-700: #c8c8c5;
+  --muted: #a2a29f;
+  --faint: #7c7c79;
+  --gray-400: #5d5d5b;
+
+  --line-strong: #3a3a38;
+  --line: #2a2a28;
+  --line-soft: #222220;
+
+  --danger: #f2877c;
+  --danger-bg: #2b1513;
+  --danger-line: #5e2620;
+  --success: #6fd3a0;
+  --success-bg: #10271b;
+  --warning: #e8bf5c;
+  --warning-bg: #2a220f;
+  --on-accent: #ffffff;
+  --badge: #e5484d;
+
+  --overlay: rgba(0, 0, 0, 0.72);
+  --glass: rgba(14, 14, 14, 0.74);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.6);
+  --shadow-md: 0 8px 24px -10px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  --shadow-lg: 0 28px 70px -20px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --crest-plate: #f4f4f1;
+}
+
+:root {
+  --font-display: 'Cormorant Garamond', 'Noto Serif Malayalam', Georgia, 'Times New Roman', serif;
+  --font-body: 'Inter', 'Noto Sans Malayalam', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-ml: 'Noto Serif Malayalam', 'Noto Sans Malayalam', serif;
+  --radius-sm: 8px;
+  --radius: 14px;
+  --radius-lg: 22px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --header-h: 60px;
+  --footer-h: 64px;
+}
+
+html,
+body {
+  background: var(--canvas);
+  color: var(--text);
+}
+
+body {
+  font-family: var(--font-body);
+  font-feature-settings: 'cv11', 'ss01';
+  transition: background-color 0.3s var(--ease), color 0.3s var(--ease);
+}
+
+#root {
+  background: var(--canvas);
+}
+
+h1, h2, h3, h4 {
+  color: var(--ink);
+}
+
+input,
+textarea,
+select,
+button {
+  font-family: inherit;
+}
+
+input,
+textarea,
+select {
+  color: var(--text);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--faint);
+  opacity: 1;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+a {
+  color: var(--ink);
+}
+
+::selection {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* While switching modes, animate surfaces together (not on first paint). */
+html.theme-transition *,
+html.theme-transition *::before,
+html.theme-transition *::after {
+  transition: background-color 0.3s var(--ease), border-color 0.3s var(--ease), color 0.3s var(--ease), fill 0.3s var(--ease) !important;
+}
+
+/* ---------- Shared primitives ---------- */
+
+.vk-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.vk-eyebrow::before,
+.vk-eyebrow.vk-eyebrow--both::after {
+  content: '';
+  width: 22px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.6;
+}
+
+.vk-display {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.vk-ml {
+  font-family: var(--font-ml);
+}
+
+.vk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.2s var(--ease), opacity 0.2s var(--ease), background-color 0.2s var(--ease);
+}
+
+.vk-btn:hover { opacity: 0.88; }
+.vk-btn:active { transform: scale(0.98); }
+.vk-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.vk-btn--ghost {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.vk-btn--ghost:hover {
+  opacity: 1;
+  background: var(--subtle);
+}
+
+.vk-btn--sm {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+.vk-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease), transform 0.2s var(--ease);
+}
+
+.vk-icon-btn:hover { background: var(--subtle); }
+.vk-icon-btn:active { transform: scale(0.94); }
+
+.vk-card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+.vk-field {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 13px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--subtle);
+  color: var(--text);
+  font-size: 16px;
+  transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease);
+}
+
+.vk-field:focus {
+  outline: none;
+  border-color: var(--ink);
+  background: var(--paper);
+}
+
+.vk-label {
+  display: block;
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* A thin double rule with a diamond, used as a section ornament. */
+.vk-ornament {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--faint);
+}
+
+.vk-ornament::before,
+.vk-ornament::after {
+  content: '';
+  flex: 1;
+  height: 3px;
+  border-top: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line-strong);
+}
+
+/* The crest artwork sits on a plate so its white background looks intended in dark mode. */
+.vk-crest-plate {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--crest-plate);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-md);
+}
+
+.vk-crest-plate img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Page scaffolding used by signed-in screens */
+.vk-page {
+  min-height: 100vh;
+  background: var(--canvas);
+  padding-bottom: calc(var(--footer-h) + 16px);
+}
+
+@keyframes vk-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes vk-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.vk-rise { animation: vk-rise 0.7s var(--ease) both; }
+
+/* ---------- Modal (components/Modal.tsx) ---------- */
+
+.vk-modal {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  background: var(--overlay);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  animation: vk-overlay-in 0.24s var(--ease) both;
+}
+
+.vk-modal__panel {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  overflow: auto;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+  outline: none;
+  animation: vk-pop-in 0.36s var(--ease) both;
+}
+
+.vk-modal.is-closing { animation: vk-overlay-out 0.22s ease both; }
+.vk-modal.is-closing .vk-modal__panel { animation: vk-pop-out 0.22s ease both; }
+
+.vk-modal--fullscreen { padding: 0; background: rgba(0, 0, 0, 0.94); }
+.vk-modal--fullscreen .vk-modal__panel {
+  max-width: none;
+  max-height: none;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+@keyframes vk-overlay-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes vk-overlay-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes vk-pop-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes vk-pop-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(8px) scale(0.97); }
+}
+
+/* Older screens' hand-built overlays get the same entrance (see LegacyOverlay classes). */
+.vk-overlay,
+.vk-fade-in { animation: vk-overlay-in 0.24s var(--ease) both; }
+.vk-dialog,
+.vk-overlay > * { animation: vk-pop-in 0.36s var(--ease) both; }
+
+/* ---------- Micro-interactions ---------- */
+
+/* Every button gives a little under the finger. Inline transforms still win. */
+button,
+.vk-btn,
+a[role='button'],
+.vk-tap {
+  -webkit-tap-highlight-color: transparent;
+  transition-property: transform, background-color, border-color, color, opacity, box-shadow;
+  transition-duration: 0.18s;
+  transition-timing-function: var(--ease);
+}
+
+button:not(:disabled):active,
+.vk-btn:active,
+a[role='button']:active,
+.vk-tap:active {
+  transform: scale(0.965);
+}
+
+/* Expanding ring drawn where a tap lands (components/TapFeedback.tsx). */
+.vk-tap-ring {
+  position: fixed;
+  z-index: 5000;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: vk-tap-ring 0.5s var(--ease) forwards;
+}
+
+@keyframes vk-tap-ring {
+  from { opacity: 0.45; transform: scale(0.4); }
+  to { opacity: 0; transform: scale(3.2); }
+}
+
+/* Route change: content fades up into place. */
+.vk-route {
+  animation: vk-route-in 0.38s var(--ease) backwards;
+}
+
+@keyframes vk-route-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- Privacy eye toggle (profile fields) ---------- */
+.vk-privacy {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+.vk-privacy:hover { border-color: var(--line-strong); }
+.vk-privacy.is-private {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+.vk-privacy__icon { display: grid; animation: vk-eye-flip 0.32s var(--ease) both; }
+@keyframes vk-eye-flip {
+  from { opacity: 0; transform: rotateY(90deg) scale(0.7); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .vk-privacy__icon { animation: none; } }

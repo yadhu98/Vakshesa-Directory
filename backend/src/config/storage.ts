@@ -22,6 +22,11 @@ class InMemoryStorage {
       stallvisits: new Map(),
       announcements: new Map(),
       relationships: new Map(),
+      sthanis: new Map(),
+      posts: new Map(),
+      kovilakams: new Map(),
+      assistantsettings: new Map(),
+      assistantusage: new Map(),
     };
   }
 

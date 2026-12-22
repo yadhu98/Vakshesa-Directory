@@ -1,7 +1,8 @@
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useId, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getCurrentUser } from '../services/api';
+import PanZoomCanvas from './PanZoomCanvas';
 import { getGrandGenerationIds } from './familyTreeKinship';
+import './FamilyTree.css';
 
 interface Props {
   data: any;
@@ -13,11 +14,14 @@ interface Props {
   heading?: string;
   description?: string;
   onSelectMember?: (member: any) => void;
+  /** Fill the parent (used by the full-screen Family Tree page). */
+  fullScreen?: boolean;
+  /** Overlays to keep clear when centring, e.g. the floating bottom nav. */
+  insets?: { top?: number; bottom?: number };
 }
 
-const FamilyTreeVisualization: React.FC<Props> = ({ data, focusUserId, initialZoom = .85, compact = false, showSiblingConnections = false, relationshipPath, heading = 'Your family tree', description = 'Generations flow downward. Select a person to view their profile.', onSelectMember }) => {
+const FamilyTreeVisualization: React.FC<Props> = ({ data, focusUserId, initialZoom = .85, compact = false, showSiblingConnections = false, relationshipPath, heading = 'Your family tree', description = 'Generations flow downward. Select a person to view their profile.', onSelectMember, fullScreen = false, insets }) => {
   const navigate = useNavigate();
-  const [zoom, setZoom] = useState(initialZoom);
   const cardWidth = compact ? 138 : 180;
   const cardHeight = compact ? 64 : 76;
   const cardGap = compact ? 10 : 24;
@@ -154,52 +158,57 @@ const FamilyTreeVisualization: React.FC<Props> = ({ data, focusUserId, initialZo
       else if (grandchildren.has(memberId)) memberLabels.set(memberId, 'Grandchild');
     });
     return { rows, width, height: Math.max(1, rows.length) * rowGap, positions, edges, memberLabels };
-  }, [data, focusUserId, cardWidth, cardHeight, cardGap, rowGap, compact, relationshipPath]);
+  }, [data, focusUserId, cardWidth, cardHeight, cardGap, rowGap, compact, relationshipPath, showSiblingConnections]);
 
-  const chartScrollRef = useRef<HTMLDivElement>(null);
   const arrowMarkerId = `family-tree-arrow-${useId().replace(/:/g, '')}`;
-  useEffect(() => {
-    const container = chartScrollRef.current;
-    const focusPosition = chart?.positions.get(String(focusUserId));
-    if (!container || !focusPosition) return;
-    const frame = window.requestAnimationFrame(() => {
-      const scale = zoom;
-      container.scrollTo({
-        left: Math.max(0, 16 + focusPosition.x * scale - container.clientWidth / 2),
-        top: Math.max(0, 16 + (focusPosition.y + cardHeight / 2) * scale - container.clientHeight / 2),
-        behavior: 'smooth',
-      });
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [chart, focusUserId, zoom, cardHeight]);
+  const PAD_X = 64;
+  const PAD_TOP = 60;
+  const PAD_BOTTOM = 48;
+  const contentWidth = chart ? chart.width + PAD_X * 2 : 0;
+  const contentHeight = chart ? Math.max(1, chart.rows.length - 1) * rowGap + cardHeight + PAD_TOP + PAD_BOTTOM : 0;
+  const focusPosition = chart?.positions.get(String(focusUserId));
+  const focusPoint = focusPosition ? { x: PAD_X + focusPosition.x, y: PAD_TOP + focusPosition.y + cardHeight / 2 } : null;
 
   const generationLabel = (generation: number) => generation < 0 ? `Generation ${Math.abs(generation)} above` : generation > 0 ? `Generation ${generation} below` : 'Their generation';
+  const avatarSize = compact ? 28 : 38;
 
-  return <div>
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, margin: '8px 0 12px' }}>
-      {heading ? <div><strong style={{ fontSize: compact ? 14 : 18 }}>{heading}</strong>{description && <div style={{ marginTop: 3, color: '#777', fontSize: 12 }}>{description}</div>}</div> : <span />}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}><button type="button" onClick={() => setZoom(value => Math.max(.15, value - .1))} aria-label="Zoom out" style={{ width: 32, height: 32, border: '1px solid #ddd', borderRadius: 7, background: '#fff', fontSize: 18, cursor: 'pointer' }}>−</button><span style={{ minWidth: 38, textAlign: 'center', fontSize: 12 }}>{Math.round(zoom * 100)}%</span><button type="button" onClick={() => setZoom(value => Math.min(2.5, value + .1))} aria-label="Zoom in" style={{ width: 32, height: 32, border: '1px solid #ddd', borderRadius: 7, background: '#fff', fontSize: 17, cursor: 'pointer' }}>＋</button><button type="button" onClick={() => setZoom(initialZoom)} style={{ padding: '7px 8px', border: '1px solid #ddd', borderRadius: 7, background: '#fff', fontSize: 12, cursor: 'pointer' }}>Reset</button></div>
-    </div>
-    {!data ? <p style={{ color: '#777', fontSize: 13 }}>Loading family tree…</p> : !chart || chart.rows.length === 0 ? <p style={{ color: '#777', fontSize: 13 }}>No family relationships have been added yet.</p> : <div ref={chartScrollRef} style={{ overflow: 'auto', maxHeight: compact ? 'none' : '72vh', padding: compact ? 8 : 16, border: '1px solid #eee', borderRadius: 10, background: '#fcfcfc' }}>
-      <div style={{ position: 'relative', width: chart.width, height: chart.height, transform: `scale(${zoom})`, transformOrigin: 'top left', marginBottom: chart.height * (zoom - 1) }}>
-        <svg aria-hidden="true" width={chart.width} height={chart.height} style={{ position: 'absolute', inset: 0, overflow: 'visible', pointerEvents: 'none' }}><defs><marker id={arrowMarkerId} markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse" markerUnits="strokeWidth"><path d="M0,0 L8,4 L0,8 z" fill="#656a70" /></marker></defs>{chart.edges.map(edge => <g key={edge.key}><path d={edge.d} fill="none" stroke="#aeb2b6" strokeWidth={compact ? 1.5 : 2} markerStart={edge.markerStart ? `url(#${arrowMarkerId})` : undefined} markerEnd={edge.markerEnd ? `url(#${arrowMarkerId})` : undefined} />{edge.label && <text x={edge.x} y={edge.y} textAnchor="middle" fill="#666" fontSize={compact ? 9 : 11} paintOrder="stroke" stroke="#fcfcfc" strokeWidth="4">{edge.label}</text>}</g>)}</svg>
+  const emptyStyle: React.CSSProperties = { color: 'var(--faint)', fontSize: 13, ...(fullScreen ? { margin: 0, padding: 24, textAlign: 'center' } : {}) };
+
+  return <div className={fullScreen ? 'ft-vis ft-vis--full' : 'ft-vis'}>
+    {!fullScreen && heading && <div style={{ margin: '8px 0 12px' }}><strong style={{ fontSize: compact ? 14 : 18 }}>{heading}</strong>{description && <div style={{ marginTop: 3, color: 'var(--faint)', fontSize: 12 }}>{description}</div>}</div>}
+    {!data ? <p style={emptyStyle}>Loading family tree…</p> : !chart || chart.rows.length === 0 ? <p style={emptyStyle}>No family relationships have been added yet.</p> : <PanZoomCanvas
+      className={fullScreen ? 'ft-canvas ft-canvas--full' : 'ft-canvas'}
+      contentWidth={contentWidth}
+      contentHeight={contentHeight}
+      focus={focusPoint}
+      initialScale={fullScreen ? 1 : initialZoom}
+      minScale={0.15}
+      maxScale={2.6}
+      insets={insets}
+      locateLabel={relationshipPath?.length ? 'Back to you' : 'Back to this person'}
+    >
+      <div style={{ position: 'absolute', left: PAD_X, top: PAD_TOP, width: chart.width, height: chart.height }}>
+        <svg aria-hidden="true" width={chart.width} height={chart.height} style={{ position: 'absolute', inset: 0, overflow: 'visible', pointerEvents: 'none' }}><defs><marker id={arrowMarkerId} markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse" markerUnits="strokeWidth"><path d="M0,0 L8,4 L0,8 z" style={{ fill: 'var(--muted)' }} /></marker></defs>{chart.edges.map(edge => <g key={edge.key}><path d={edge.d} fill="none" style={{ stroke: 'var(--gray-400)' }} strokeWidth={compact ? 1.5 : 2} markerStart={edge.markerStart ? `url(#${arrowMarkerId})` : undefined} markerEnd={edge.markerEnd ? `url(#${arrowMarkerId})` : undefined} />{edge.label && <text x={edge.x} y={edge.y} textAnchor="middle" style={{ fill: 'var(--muted)', stroke: 'var(--subtle)' }} fontSize={compact ? 9 : 11} paintOrder="stroke" strokeWidth="4">{edge.label}</text>}</g>)}</svg>
         {chart.rows.map((row: any, rowIndex: number) => <React.Fragment key={row.generation}>
-          <div style={{ position: 'absolute', top: rowIndex * rowGap - (compact ? 24 : 30), left: 0, width: '100%', color: '#777', fontSize: compact ? 10 : 12, fontWeight: 600, textAlign: 'center' }}>{generationLabel(row.generation)}</div>
+          <div className="ft-generation" style={{ top: rowIndex * rowGap - (compact ? 24 : 32), fontSize: compact ? 10 : 11.5 }}><span>{generationLabel(row.generation)}</span></div>
           {row.members.map((member: any) => {
             const position = chart.positions.get(String(member._id));
             if (!position) return null;
             const current = String(member._id) === String(focusUserId);
             const initials = `${member.firstName?.[0] || ''}${member.lastName?.[0] || ''}`.toUpperCase();
             const fullName = `${member.firstName || ''} ${member.lastName || ''}`.trim();
-            const shortName = fullName.length > 10 ? `${fullName.slice(0, 10)}...` : fullName;
-            return <button key={member._id || member.id} type="button" title={fullName} onClick={() => onSelectMember ? onSelectMember(member) : navigate('/directory', { state: { openMemberId: String(member._id || member.id || '') } })} style={{ position: 'absolute', left: position.x - cardWidth / 2, top: position.y, width: cardWidth, height: cardHeight, display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: compact ? 6 : 9, padding: compact ? '5px' : '7px 9px', background: current ? '#111' : '#fff', color: current ? '#fff' : '#111', border: current ? '2px solid #111' : '1px solid #d8d8d8', borderRadius: compact ? 8 : 10, boxShadow: '0 2px 8px rgba(0,0,0,.07)', cursor: 'pointer', font: 'inherit', textAlign: 'left', zIndex: 1 }}>
-              {member.profilePicture ? <img src={member.profilePicture} alt="" style={{ width: compact ? 26 : 34, height: compact ? 26 : 34, flex: `0 0 ${compact ? 26 : 34}px`, objectFit: 'cover', borderRadius: '50%', background: '#eee' }} /> : <span aria-hidden="true" style={{ width: compact ? 26 : 34, height: compact ? 26 : 34, flex: `0 0 ${compact ? 26 : 34}px`, display: 'grid', placeItems: 'center', borderRadius: '50%', background: current ? '#fff' : '#ededed', color: '#333', fontSize: compact ? 8 : 10, fontWeight: 700 }}>{initials}</span>}
-              <span style={{ flex: 1, minWidth: 0 }}><span style={{ display: 'block', marginBottom: 2, color: current ? '#ddd' : '#777', fontSize: compact ? 7 : 9, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{member.house || 'Family'}</span><strong style={{ display: 'block', fontSize: compact ? 8 : 10, lineHeight: 1.15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{shortName}</strong><span style={{ display: 'block', marginTop: 2, color: current ? '#ddd' : '#666', fontSize: compact ? 7 : 9, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{chart.memberLabels.get(String(member._id)) || 'Family member'}</span></span>
+            return <button key={member._id || member.id} type="button" title={fullName} className={`ft-card${current ? ' is-current' : ''}`} onClick={() => onSelectMember ? onSelectMember(member) : navigate('/directory', { state: { openMemberId: String(member._id || member.id || '') } })} style={{ left: position.x - cardWidth / 2, top: position.y, width: cardWidth, height: cardHeight, gap: compact ? 7 : 10, padding: compact ? '6px 8px' : '8px 11px', borderRadius: compact ? 10 : 14 }}>
+              {member.profilePicture ? <img src={member.profilePicture} alt="" className="ft-card__avatar" style={{ width: avatarSize, height: avatarSize, flexBasis: avatarSize }} /> : <span aria-hidden="true" className="ft-card__avatar ft-card__avatar--initials" style={{ width: avatarSize, height: avatarSize, flexBasis: avatarSize, fontSize: compact ? 9 : 11 }}>{initials}</span>}
+              <span className="ft-card__text">
+                <span className="ft-card__house" style={{ fontSize: compact ? 8 : 10 }}>{member.house || 'Family'}</span>
+                <strong className="ft-card__name" style={{ fontSize: compact ? 10 : 12.5 }}>{fullName}</strong>
+                <span className="ft-card__role" style={{ fontSize: compact ? 8.5 : 10.5 }}>{chart.memberLabels.get(String(member._id)) || 'Family member'}</span>
+              </span>
             </button>;
           })}
         </React.Fragment>)}
       </div>
-    </div>}
+    </PanZoomCanvas>}
   </div>;
 };
 

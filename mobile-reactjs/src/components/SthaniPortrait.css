@@ -1,0 +1,65 @@
+/* Arch-topped portrait frame. Monochrome by default to suit the black & white theme. */
+.vk-portrait {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 999px 999px 16px 16px;
+  background:
+    radial-gradient(120% 80% at 50% 0%, var(--paper) 0%, var(--subtle) 70%);
+  border: 1px solid var(--line-strong);
+  isolation: isolate;
+}
+
+/* Inset hairline, like a mount inside a picture frame. */
+.vk-portrait::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  z-index: 2;
+  border: 1px solid var(--paper);
+  border-radius: inherit;
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.vk-portrait img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(1) contrast(1.06);
+  transition: filter 0.6s var(--ease), transform 0.8s var(--ease);
+}
+
+.vk-portrait--colour img {
+  filter: none;
+}
+
+.vk-portrait__silhouette {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 78%;
+  transform: translateX(-50%);
+  fill: var(--line-strong);
+}
+
+.vk-portrait__numeral {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  z-index: 3;
+  min-width: 30px;
+  padding: 3px 9px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: center;
+  box-sizing: border-box;
+}

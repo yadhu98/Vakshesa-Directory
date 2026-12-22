@@ -1,0 +1,186 @@
+/* Header bell + notification panel (see NotificationBell.tsx) */
+
+.vk-bell { position: relative; }
+
+.vk-bell__icon { display: grid; place-items: center; transform-origin: 50% 2px; }
+.vk-bell__icon.is-ringing { animation: vk-bell-ring 0.9s var(--ease) both; }
+@keyframes vk-bell-ring {
+  0% { transform: rotate(0); }
+  15% { transform: rotate(16deg); }
+  30% { transform: rotate(-14deg); }
+  45% { transform: rotate(10deg); }
+  60% { transform: rotate(-6deg); }
+  75% { transform: rotate(3deg); }
+  100% { transform: rotate(0); }
+}
+
+.vk-bell__badge {
+  position: absolute;
+  top: -3px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border: 2px solid var(--canvas);
+  border-radius: 999px;
+  background: var(--badge);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  animation: vk-badge-pop 0.35s var(--ease) both;
+}
+@keyframes vk-badge-pop {
+  0% { transform: scale(0.4); }
+  70% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+
+/* Panel */
+.vk-modal__panel.vk-notify {
+  display: flex;
+  flex-direction: column;
+  max-width: 460px;
+  max-height: min(680px, calc(100dvh - 48px));
+  padding: 0;
+  overflow: hidden;
+}
+
+.vk-notify__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 18px 10px;
+}
+.vk-notify__heading { margin: 2px 0 0; font-size: 26px; }
+
+.vk-notify__alerts {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 18px 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--subtle);
+  color: var(--gray-700);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.vk-notify__alerts svg { flex: 0 0 auto; }
+.vk-notify__alerts span { flex: 1; }
+
+.vk-notify__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 10px 12px;
+}
+
+.vk-notify__group {
+  margin: 10px 8px 4px;
+  color: var(--faint);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.vk-notify__list { margin: 0; padding: 0; list-style: none; }
+.vk-notify__list li { animation: vk-notify-in 0.35s var(--ease) both; }
+@keyframes vk-notify-in { from { opacity: 0; transform: translateY(6px); } }
+
+.vk-notify__item {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 28px 10px 8px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+.vk-notify__item:hover { background: var(--subtle); }
+.vk-notify__item.is-unread { background: var(--subtle); }
+.vk-notify__item.is-unread:hover { background: var(--line-soft); }
+
+.vk-notify__icon {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+}
+.vk-notify__icon--reminder,
+.vk-notify__icon--request { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+
+.vk-notify__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.vk-notify__title { color: var(--ink); font-size: 14px; font-weight: 600; line-height: 1.35; }
+.vk-notify__body {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.vk-notify__time { margin-top: 2px; color: var(--faint); font-size: 11.5px; }
+
+.vk-notify__dot {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--badge);
+}
+
+.vk-notify__skeleton {
+  display: block;
+  height: 58px;
+  margin: 6px 0;
+  border-radius: 14px;
+  background: linear-gradient(90deg, var(--subtle), var(--line-soft), var(--subtle));
+  background-size: 200% 100%;
+  animation: vk-shimmer 1.2s linear infinite;
+}
+@keyframes vk-shimmer { to { background-position: -200% 0; } }
+
+.vk-notify__empty {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 36px 20px 40px;
+  color: var(--muted);
+  font-size: 13.5px;
+  text-align: center;
+}
+.vk-notify__empty strong { color: var(--ink); font-size: 15px; }
+.vk-notify__empty-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  background: var(--subtle);
+  color: var(--ink);
+}
